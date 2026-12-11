@@ -1,0 +1,19 @@
+/* Bottom sheets / modals (.modal, .sheet), sheet header (.p-top) and close button (.p-close). */
+
+.modal { position: fixed; inset: 0; z-index: 50; display: none; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.55); }
+.modal.show { display: flex; }
+.sheet {
+  background: var(--surface); color: var(--text); width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto;
+  border-radius: 22px 22px 0 0; padding: 20px max(20px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  animation: up .25s ease;
+}
+@media (min-width: 560px) { .modal { align-items: center; } .sheet { border-radius: 22px; } }
+@keyframes up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheet h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
+.p-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 18px; }
+.p-close { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); cursor: pointer; flex: none; display: grid; place-items: center; padding: 0; }
+.p-close svg { width: 20px; height: 20px; }
+.privacy { display: flex; gap: 12px; align-items: flex-start; background: var(--accent-soft); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; }
+.privacy > [data-icon] { color: var(--accent); flex: none; margin-top: 2px; }
+.privacy b { display: block; margin-bottom: 2px; }
+.privacy p { margin: 0; font-size: 14px; }

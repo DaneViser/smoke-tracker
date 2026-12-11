@@ -1,0 +1,5 @@
+/* Today screen: the big craving counter. */
+
+.hero { text-align: center; padding: 26px 16px 22px; }
+.hero b { display: block; font-size: 72px; line-height: 1; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.hero span { display: block; margin-top: 6px; color: var(--muted); font-weight: 600; font-size: 16px; }

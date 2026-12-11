@@ -1,0 +1,7 @@
+/* Phone-size overrides (max-width 420px). Must stay the LAST stylesheet. */
+
+@media (max-width: 420px) {
+  header.top h1 { font-size: 20px; }
+  .icon-btn { min-width: 44px; height: 44px; padding: 0 8px; }
+  .hero b { font-size: 64px; }
+}

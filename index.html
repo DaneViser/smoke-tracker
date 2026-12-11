@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Smoke Tracker</title>
+<meta name="description" content="Count cravings and cigarettes, rate your day, and see your week. Data stays on your phone.">
+<meta name="theme-color" content="#f3f4f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111413" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Smoke Tracker">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- Styles: one file per area, loaded in this order (responsive.css must stay last). -->
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/sheets.css">
+<link rel="stylesheet" href="css/notices.css">
+<link rel="stylesheet" href="css/today.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="sub" id="todayDate"></p>
+      <h1 data-i18n="appTitle"></h1>
+    </div>
+    <button class="icon-btn" id="settingsBtn" type="button" data-i18n-aria="settings"><i data-icon="settings"></i></button>
+  </header>
+
+  <main>
+    <section class="tab" id="tabToday">
+      <div class="card hero">
+        <b id="cravingCount">0</b>
+        <span id="cravingLabel"></span>
+      </div>
+      <p class="empty" data-i18n="todayEmpty"></p>
+    </section>
+
+    <section class="tab" id="tabWeek" hidden>
+      <div class="card"><p class="empty"><i data-icon="chart-bar"></i><span data-i18n="weekEmpty"></span></p></div>
+    </section>
+
+    <section class="tab" id="tabHistory" hidden>
+      <div class="card"><p class="empty"><i data-icon="history"></i><span data-i18n="historyEmpty"></span></p></div>
+    </section>
+  </main>
+</div>
+
+<nav class="tabbar" id="tabbar">
+  <button type="button" data-tab="today" class="on"><i data-icon="home"></i><span data-i18n="tabToday"></span></button>
+  <button type="button" data-tab="week"><i data-icon="chart-bar"></i><span data-i18n="tabWeek"></span></button>
+  <button type="button" data-tab="history"><i data-icon="history"></i><span data-i18n="tabHistory"></span></button>
+</nav>
+
+<!-- Settings sheet -->
+<div class="modal" id="settings">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="p-top">
+      <h2 id="settingsTitle" data-i18n="settings"></h2>
+      <button class="p-close" id="settingsClose" type="button" data-i18n-aria="close"><i data-icon="x"></i></button>
+    </div>
+    <div class="field">
+      <span data-i18n="language"></span>
+      <div class="seg" id="langSeg">
+        <button type="button" data-lang="en">English</button>
+        <button type="button" data-lang="sr">Srpski</button>
+      </div>
+    </div>
+    <div class="field">
+      <span data-i18n="theme"></span>
+      <div class="seg" id="themeSeg">
+        <button type="button" data-theme="auto" data-i18n="themeAuto"></button>
+        <button type="button" data-theme="light" data-i18n="themeLight"></button>
+        <button type="button" data-theme="dark" data-i18n="themeDark"></button>
+      </div>
+    </div>
+    <div class="privacy">
+      <i data-icon="lock"></i>
+      <div><b data-i18n="privacyTitle"></b><p data-i18n="privacyText"></p></div>
+    </div>
+    <p class="note" id="versionLine"></p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<button class="update-bar" id="updateBar" type="button" hidden><i data-icon="refresh"></i> <span data-i18n="updateReady"></span></button>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
