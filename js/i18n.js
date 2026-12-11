@@ -12,7 +12,12 @@ export const I18N = {
     tabWeek: "Week",
     tabHistory: "History",
     cravingsToday: ["craving today", "cravings today", "cravings today"],
-    todayEmpty: "Nothing logged yet today.",
+    wantOne: "I want one",
+    wantHint: "Tap every time you want a cigarette, even if you don't smoke it.",
+    lastCraving: "Last one at {time}",
+    cravingCounted: "Craving counted",
+    undo: "Undo",
+    undone: "Undone",
     weekEmpty: "Your weekly statistics will appear here once you have logged a few days.",
     historyEmpty: "No entries yet. Everything you log will be listed here, day by day.",
     language: "Language",
@@ -20,10 +25,14 @@ export const I18N = {
     themeAuto: "Auto",
     themeLight: "Light",
     themeDark: "Dark",
+    dayStartsAt: "New day starts at",
+    dayStartsNote: "Anything you log after midnight but before this time counts for the day before.",
     privacyTitle: "Where is my data?",
     privacyText: "Everything you log stays in this browser on this phone and is never sent anywhere. Clearing this site's data or uninstalling the app deletes it.",
     version: "Version {v}",
-    updateReady: "New version — tap to refresh"
+    updateReady: "New version — tap to refresh",
+    saveFailed: "Couldn't save: the browser's storage is full or blocked.",
+    loadProblem: "Your saved data couldn't be read. A copy was kept aside."
   },
   sr: {
     appTitle: "Dnevnik <span>pušenja</span>",
@@ -33,7 +42,12 @@ export const I18N = {
     tabWeek: "Nedelja",
     tabHistory: "Istorija",
     cravingsToday: ["želja danas", "želje danas", "želja danas"],
-    todayEmpty: "Danas još ništa nije zapisano.",
+    wantOne: "Želim jednu",
+    wantHint: "Dodirni svaki put kad poželiš cigaretu, čak i ako je ne zapališ.",
+    lastCraving: "Poslednja u {time}",
+    cravingCounted: "Želja zapisana",
+    undo: "Poništi",
+    undone: "Poništeno",
     weekEmpty: "Nedeljna statistika će se pojaviti ovde kad zapišeš nekoliko dana.",
     historyEmpty: "Još nema unosa. Sve što zapišeš biće ovde, dan po dan.",
     language: "Jezik",
@@ -41,10 +55,14 @@ export const I18N = {
     themeAuto: "Automatski",
     themeLight: "Svetla",
     themeDark: "Tamna",
+    dayStartsAt: "Novi dan počinje u",
+    dayStartsNote: "Ono što zapišeš posle ponoći, a pre ovog sata, računa se u prethodni dan.",
     privacyTitle: "Gde su moji podaci?",
     privacyText: "Sve što zapišeš ostaje u ovom pregledaču na ovom telefonu i nikad se nigde ne šalje. Brisanje podataka ovog sajta ili uklanjanje aplikacije ih briše.",
     version: "Verzija {v}",
-    updateReady: "Nova verzija — dodirni za osvežavanje"
+    updateReady: "Nova verzija — dodirni za osvežavanje",
+    saveFailed: "Čuvanje nije uspelo: memorija pregledača je puna ili blokirana.",
+    loadProblem: "Sačuvani podaci nisu mogli da se pročitaju. Kopija je sačuvana sa strane."
   }
 };
 

@@ -1,6 +1,6 @@
 # Smoke Tracker — plan
 
-Status: **plan only, waiting for approval.** No app code yet.
+Status: **approved.** Done: M0 (skeleton), M1 (craving button). Next: M2.
 
 ## 1. The idea (translated from Serbian)
 

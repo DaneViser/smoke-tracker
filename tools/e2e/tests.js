@@ -2,7 +2,7 @@
 // Each test boots the real app in a 375×812 frame with prepared saved data, acts like a user,
 // and checks the result. After EVERY test we also check: no JavaScript errors and no sideways scrolling.
 
-const LANG_KEY = "smoketracker.lang", THEME_KEY = "smoketracker.theme";
+const KEY = "smoketracker.v1", LANG_KEY = "smoketracker.lang", THEME_KEY = "smoketracker.theme";
 const frame = document.getElementById("app");
 const report = (type, data) => fetch("/__report", { method: "POST", body: JSON.stringify(Object.assign({ type }, data)) });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -13,10 +13,12 @@ function assertEq(got, want, msg) { if (JSON.stringify(got) !== JSON.stringify(w
 
 // ---------- helpers ----------
 let app; // current app context
-async function boot({ lang = "en", storage = {}, reopen = false } = {}) {
+async function boot({ lang = "en", storage = {}, data, rawState, reopen = false } = {}) {
   if (!reopen) localStorage.clear(); // reopen: keep everything, like closing and reopening the app
   if (lang) localStorage.setItem(LANG_KEY, lang);
   for (const [k, v] of Object.entries(storage)) localStorage.setItem(k, v);
+  if (data !== undefined) localStorage.setItem(KEY, JSON.stringify(data));
+  if (rawState !== undefined) localStorage.setItem(KEY, rawState);
   frame.src = "/?e2e=" + Date.now();
   await new Promise(r => { frame.onload = r; });
   const w = frame.contentWindow;
@@ -35,6 +37,8 @@ async function boot({ lang = "en", storage = {}, reopen = false } = {}) {
     key(k, el) { (el || d).dispatchEvent(new w.KeyboardEvent("keydown", { key: k, bubbles: true })); },
     shown: id => d.getElementById(id).classList.contains("show"),
     visible: id => !d.getElementById(id).hidden,
+    stored: () => JSON.parse(w.localStorage.getItem(KEY) || "null"),
+    count: () => d.getElementById("cravingCount").textContent,
     text: el => (el ? el.textContent : "")
   };
   return app;
@@ -44,6 +48,9 @@ function noSideScroll(where) {
   assert(de.scrollWidth <= app.w.innerWidth + 1, "page scrolls sideways (" + de.scrollWidth + "px > " + app.w.innerWidth + "px) " + where);
 }
 const tab = name => app.q('#tabbar [data-tab="' + name + '"]');
+// Same rule as the app (js/dates.js): before the day-start hour it still counts for the day before.
+const keyOf = (ms, start) => { const d = new Date(ms); if (d.getHours() < start) d.setDate(d.getDate() - 1); return d.toDateString(); };
+const todayAt = (h, m = 0, plusDays = 0) => { const d = new Date(); d.setDate(d.getDate() + plusDays); d.setHours(h, m, 0, 0); return d.getTime(); };
 
 // =====================================================================================
 // M0: skeleton
@@ -139,6 +146,85 @@ test("install files: manifest and icons load", async () => {
     assert(r.ok && r.headers.get("content-type") === "image/png", ic.src + " loads as PNG");
   }
   assert((await fetch("/apple-touch-icon.png")).ok, "apple-touch-icon loads");
+});
+
+// =====================================================================================
+// M1: craving button, saved data
+// =====================================================================================
+test("'I want one' counts, survives reopening, and the last tap can be undone", async () => {
+  await boot();
+  assert(app.visible("wantHint"), "hint shown before the first tap");
+  for (let i = 0; i < 3; i++) app.click(app.$("wantBtn"));
+  assertEq(app.count(), "3", "counter");
+  assertEq(app.text(app.$("cravingLabel")), "cravings today", "label");
+  assert(/^Last one at \d\d:\d\d$/.test(app.text(app.$("lastCraving"))), "time of the last one: " + app.text(app.$("lastCraving")));
+  assert(!app.visible("wantHint"), "hint hidden once something is logged");
+  const s = app.stored();
+  assertEq(s.cravings.length, 3, "3 saved");
+  assert(s.cravings.every(c => c.smoke === null && c.auto === false && c.id && Math.abs(c.at - Date.now()) < 60000), "saved as green cravings, now");
+  assert(app.$("toast").classList.contains("show") && app.q(".toast-undo"), "toast with Undo showing");
+  assert(/Craving counted/.test(app.text(app.$("toast"))), "toast text");
+  app.click(app.q(".toast-undo"));
+  assertEq(app.count(), "2", "undo removes one");
+  assertEq(app.stored().cravings.length, 2, "undo saved");
+  assert(/Undone/.test(app.text(app.$("toast"))) && !app.q(".toast-undo"), "says it's undone, no second undo");
+  await boot({ reopen: true, lang: null });
+  assertEq(app.count(), "2", "still 2 after reopening");
+});
+
+test("Serbian counter uses the right plural", async () => {
+  await boot({ lang: "sr" });
+  app.click(app.$("wantBtn"));
+  assertEq(app.text(app.$("cravingLabel")), "želja danas", "1");
+  app.click(app.$("wantBtn")); app.click(app.$("wantBtn"));
+  assertEq(app.text(app.$("cravingLabel")), "želje danas", "3");
+  app.click(app.$("wantBtn")); app.click(app.$("wantBtn"));
+  assertEq(app.text(app.$("cravingLabel")), "želja danas", "5");
+  assert(/^Poslednja u \d\d:\d\d$/.test(app.text(app.$("lastCraving"))), "Serbian time line");
+  assert(/Želja zapisana/.test(app.text(app.$("toast"))) && app.text(app.q(".toast-undo")) === "Poništi", "Serbian toast");
+});
+
+test("after midnight counts for the day before, following the 'new day starts at' setting", async () => {
+  const times = [todayAt(12, 0, -1), todayAt(23, 30, -1), todayAt(1, 30), todayAt(3, 59), todayAt(4, 0), todayAt(12, 0)];
+  const cravings = times.map((at, i) => ({ id: "c" + i, at, smoke: null, auto: false }));
+  const expect = start => String(times.filter(ms => keyOf(ms, start) === keyOf(Date.now(), start)).length);
+  await boot({ data: { cravings } });
+  assertEq(app.count(), expect(4), "day starts at 04:00 (default)");
+  app.click(app.$("settingsBtn"));
+  assertEq(app.$("dayStart").value, "4", "setting shows 04:00");
+  assertEq(app.qa("#dayStart option").length, 7, "00:00 to 06:00");
+  app.$("dayStart").value = "0"; app.$("dayStart").dispatchEvent(new app.w.Event("change", { bubbles: true }));
+  assertEq(app.stored().settings.dayStartsAt, 0, "setting saved");
+  assertEq(app.count(), expect(0), "day starts at midnight");
+  await boot({ data: { cravings, settings: { dayStartsAt: 9 } } });
+  app.click(app.$("settingsBtn"));
+  assertEq(app.$("dayStart").value, "9", "an unusual saved hour is still shown");
+});
+
+test("broken saved data: the app still starts and keeps a copy", async () => {
+  await boot({ rawState: "{not json" });
+  assertEq(app.count(), "0", "starts empty");
+  assert(/couldn't be read/.test(app.text(app.$("toast"))), "says so");
+  const copies = Object.keys(app.w.localStorage).filter(k => k.startsWith(KEY + ".corrupt-"));
+  assertEq(copies.length, 1, "copy kept");
+  assertEq(app.w.localStorage.getItem(copies[0]), "{not json", "copy is the original text");
+  app.click(app.$("wantBtn"));
+  assertEq(app.stored().cravings.length, 1, "new taps are saved normally");
+  await boot({ rawState: JSON.stringify({ cravings: "lots", settings: [], checkins: 5 }) });
+  assertEq(app.count(), "0", "wrong shapes are repaired");
+  assert(!app.$("toast").classList.contains("show"), "no warning for repairable data");
+  await boot({ rawState: "null" });
+  assertEq(app.count(), "0", "null is fine");
+});
+
+test("when the phone refuses to save, it says so instead of 'counted'", async () => {
+  await boot();
+  app.w.Storage.prototype.setItem = function () { throw new Error("QuotaExceededError"); };
+  app.click(app.$("wantBtn"));
+  assert(/Couldn't save/.test(app.text(app.$("toast"))), "warning shown: " + app.text(app.$("toast")));
+  assert(!app.q(".toast-undo"), "no undo for an unsaved tap");
+  app.click(app.$("wantBtn"));
+  assert(/Couldn't save/.test(app.text(app.$("toast"))), "warns again on the next tap");
 });
 
 // =====================================================================================

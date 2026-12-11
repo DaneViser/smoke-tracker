@@ -1,13 +1,17 @@
-// Language (which one, and t() / tn() to get a text), esc(), and the theme (auto / light / dark).
-// Saved app data (cravings, check-ins) comes in M1 — see PLAN.md §4.
+// Saved data: the `state` object, normalizeState() (repairs damaged or old data), loading and saving it.
+// Also: language (t() / tn() to get a text), esc(), uid(), and the theme (auto / light / dark).
 //
+// `state` is ONE object that never gets replaced (other files import it). To swap in different data
+// (restore a backup, delete all, tests) call replaceState(newData), which cleans it with normalizeState().
 // Every localStorage call is wrapped in try/catch: private mode and full storage can throw.
 
 import { I18N, pluralIndex } from "./i18n.js";
 
+export const KEY = "smoketracker.v1";
 export const LANG_KEY = "smoketracker.lang";
 export const THEME_KEY = "smoketracker.theme";
 
+export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 export const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // ---------- language ----------
@@ -59,8 +63,90 @@ export function saveTheme(th) {
   applyTheme(th); // applied even if storage refused, so the switch still works for this visit
 }
 
-// Startup: language and theme. Called once from main.js.
+// ---------- data (shape: PLAN.md §4) ----------
+export const DATA_VERSION = 1;
+export const RATINGS = ["energy", "stress", "helped", "productivity", "guilt", "food", "stomach", "happiness"];
+export const DEFAULT_SETTINGS = { dayStartsAt: 4, linkMinutes: 60, dailyGoal: null };
+export const state = { v: DATA_VERSION, cravings: [], checkins: {}, settings: Object.assign({}, DEFAULT_SETTINGS) };
+
+export const isObj = v => v !== null && typeof v === "object" && !Array.isArray(v);
+export const str = (v, max) => (typeof v === "string" ? v : v == null ? "" : String(v)).slice(0, max || 200);
+const time = v => (Number.isFinite(+v) && +v > 0 && v !== "" && v !== null && typeof v !== "boolean" ? Math.round(+v) : null);
+const intIn = (v, lo, hi) => (v !== "" && v !== null && typeof v !== "boolean" && Number.isInteger(+v) && +v >= lo && +v <= hi ? +v : null);
+
+// Turn anything (old versions, hand-edited or half-broken backups) into a safe, well-formed state.
+// Unknown extra fields are kept, so data from a newer version isn't lost when an older app opens it.
+export function normalizeState(raw) {
+  const s = isObj(raw) ? Object.assign({}, raw) : {};
+  s.v = DATA_VERSION;
+
+  // cravings: [{ id, at, smoke: null | { at, color, reason }, auto }], sorted by time, unique ids
+  const seen = new Set();
+  s.cravings = (Array.isArray(s.cravings) ? s.cravings : []).filter(c => isObj(c) && time(c.at) !== null).map(c => {
+    let id = str(c.id, 40);
+    if (!id || seen.has(id)) id = uid() + seen.size; seen.add(id);
+    let smoke = null;
+    if (isObj(c.smoke) && time(c.smoke.at) !== null) {
+      // A cigarette whose colour got lost stays a cigarette (yellow) — dropping it would turn it into a false "resisted".
+      smoke = Object.assign({}, c.smoke, { at: time(c.smoke.at), color: c.smoke.color === "red" ? "red" : "yellow", reason: str(c.smoke.reason, 200) });
+    }
+    return Object.assign({}, c, { id, at: time(c.at), smoke, auto: !!c.auto });
+  }).sort((a, b) => a.at - b.at);
+
+  // check-ins: { "YYYY-MM-DD": { energy…happiness: 1–10 (missing = skipped), note, at } }
+  const checkins = {};
+  if (isObj(s.checkins)) for (const d of Object.keys(s.checkins)) {
+    const c = s.checkins[d];
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !isObj(c)) continue;
+    const out = Object.assign({}, c);
+    for (const r of RATINGS) { const n = intIn(c[r], 1, 10); if (n === null) delete out[r]; else out[r] = n; }
+    out.note = str(c.note, 1000);
+    if (time(c.at) === null) delete out.at; else out.at = time(c.at);
+    checkins[d] = out;
+  }
+  s.checkins = checkins;
+
+  const st = isObj(s.settings) ? s.settings : {};
+  s.settings = Object.assign({}, st, {
+    dayStartsAt: intIn(st.dayStartsAt, 0, 12) ?? DEFAULT_SETTINGS.dayStartsAt,
+    linkMinutes: intIn(st.linkMinutes, 5, 240) ?? DEFAULT_SETTINGS.linkMinutes,
+    dailyGoal: intIn(st.dailyGoal, 1, 100)
+  });
+  for (const k of ["lastBackup", "backupSnooze"]) if (s[k] != null && time(s[k]) === null) delete s[k];
+  return s;
+}
+
+export function replaceState(raw) {
+  for (const k of Object.keys(state)) delete state[k];
+  Object.assign(state, normalizeState(raw));
+}
+
+// Startup: language, theme and saved data. Called once from main.js.
+// If the data can't be read (corrupted JSON), a copy is kept under another key instead of being
+// overwritten by the next save, so it can still be recovered by hand.
+export let loadProblem = false;
 export function loadState() {
   detectLang();
   applyTheme(getTheme());
+  let raw = null;
+  try {
+    raw = localStorage.getItem(KEY);
+    replaceState(raw ? JSON.parse(raw) : {});
+    loadProblem = false;
+  } catch (e) {
+    try { if (raw) localStorage.setItem(KEY + ".corrupt-" + Date.now(), raw); } catch (e2) {}
+    replaceState({});
+    loadProblem = !!raw;
+  }
+}
+
+// Saving. onSaveFailed(fn) runs when the browser refuses to store (storage full / blocked).
+// lastSaveOk tells a caller whether its change really reached storage (so it doesn't say "saved" when it wasn't).
+export const failHooks = [];
+export const onSaveFailed = fn => { failHooks.push(fn); };
+export let lastSaveOk = true;
+export function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); lastSaveOk = true; }
+  catch (e) { lastSaveOk = false; failHooks.forEach(f => f(e)); }
+  return lastSaveOk;
 }

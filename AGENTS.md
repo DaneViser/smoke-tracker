@@ -40,8 +40,8 @@ milestone at a time and only when the user asks for it.
 | `tokens.css` | Colour variables. Dark mode is defined **twice** (media query + `[data-theme="dark"]`); change both. `--red`, `--yellow`, `--green` are only for craving outcomes. |
 | `base.css` | Body, layout, header, `.icon-btn`, `.pill`, `.seg`, `.field`, `.card`, `.empty`, bottom tab bar, icon sizes. |
 | `sheets.css` | Bottom sheets (`.modal`, `.sheet`, `.p-top`, `.p-close`), privacy box. |
-| `notices.css` | "New version" bar, toast. |
-| `today.css` | Today screen. |
+| `notices.css` | "New version" bar, toast (with optional Undo button). |
+| `today.css` | Today screen: counter, big "I want one" button. |
 | `responsive.css` | Phone overrides (`max-width: 420px`). **Must stay the last stylesheet.** |
 
 ### JS (ES modules)
@@ -55,11 +55,12 @@ milestone at a time and only when the user asks for it.
 | `dom.js` | `$()` = `document.getElementById`. |
 | `icons.js` | `ICONS` (Tabler, MIT), `icon(name, cls)` → `<svg>`, `applyIcons()` fills `<i data-icon="name">`. |
 | `i18n.js` | `I18N` — **all UI text**, `en` then `sr`; `pluralIndex()` (Serbian plurals). |
-| `state.js` | `lang`, `t()`, `tn()` (plural text), `esc()`, language and theme load/save. Saved app data comes in M1. |
-| `dates.js` | Date formatting in the current language. |
-| `render.js` | `applyStatic()`, `render()`, tabs (`showTab`, `TABS`), `openSheet`/`closeSheet`, `toast()`, `buzz()`. |
-| `today.js` | Today screen. |
-| `settings.js` | Settings sheet: language, theme, privacy note, version. |
+| `state.js` | **`state`** (saved data), `normalizeState()` (repairs old/broken data), `replaceState()`, `loadState()`, `save()` + `lastSaveOk` + `onSaveFailed()`, `RATINGS`, `uid()`, `lang`, `t()`, `tn()` (plural text), `esc()`, theme. |
+| `dates.js` | `dayKey(ms, startHour)` (the day an entry counts for), `ymd()`, `dateOfKey()`, date/time formatting. |
+| `events.js` | Cravings: `addCraving()`, `removeCraving()`, `cravingsOn(dayKey)`, `dayOf()`, `todayKey()`. Changes `state` and saves. |
+| `render.js` | `applyStatic()`, `render()`, tabs (`showTab`, `TABS`), `openSheet`/`closeSheet`, `toast(text, icon, onUndo)`, `buzz()`. |
+| `today.js` | Today screen: counter, last craving time, "I want one" + Undo, redraw at the new day. |
+| `settings.js` | Settings sheet: language, theme, "new day starts at", privacy note, version. |
 | `offline.js` | Service worker registration, `navigator.storage.persist()`, new-version check. |
 
 Rules that keep modules safe:
@@ -72,9 +73,27 @@ Rules that keep modules safe:
 
 ## Saved data
 
-`localStorage` keys: `smoketracker.lang` (`en`/`sr`), `smoketracker.theme` (`light`/`dark`, missing = auto).
-The data key `smoketracker.v1` and its shape are defined in `PLAN.md` §4 and arrive in M1.
-**Once real data exists, never rename or reshape fields without a migration** — add optional fields instead.
+`localStorage` keys: **`smoketracker.v1`** (all data, shape below), `smoketracker.lang` (`en`/`sr`),
+`smoketracker.theme` (`light`/`dark`, missing = auto). If `smoketracker.v1` can't be parsed, it is kept as
+`smoketracker.v1.corrupt-<time>` and the app starts empty (with a warning).
+
+```js
+state = {
+  v: 1,
+  cravings: [                      // every urge, sorted by time; green = smoke is null
+    { id: "mj3k2a9x1f", at: 1765459200000, smoke: null, auto: false }
+    // smoke: { at, color: "red" | "yellow", reason }   (M2); auto: true = logged via "I smoked" with no craving tap
+  ],
+  checkins: { "2026-12-11": { energy: 6, stress: 8, /* … 1–10, missing = skipped */ note: "", at: 0 } },  // M3
+  settings: { dayStartsAt: 4, linkMinutes: 60, dailyGoal: null },
+  lastBackup, backupSnooze          // M5
+}
+```
+
+A **day key** is `dayKey(at, settings.dayStartsAt)`: before that hour an entry counts for the day before.
+`normalizeState()` runs on every load and restore: it drops entries without a valid time, makes ids unique, sorts,
+clamps ratings and settings, and **keeps unknown fields**. Add a unit test in `tools/check.js` for every new rule.
+**Real data now exists on phones: never rename or reshape fields without a migration** — add optional fields instead.
 
 ## Rules
 

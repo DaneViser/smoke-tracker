@@ -1,14 +1,17 @@
 // Startup — the only file index.html loads. Importing it pulls in every other module.
-// Order: language + theme → connect every screen's buttons (init) → texts → draw → background jobs.
+// Order: language + theme + saved data → connect every screen's buttons (init) → texts → draw → background jobs.
 
-import { loadState } from "./state.js";
-import { applyStatic, render, init as initRender } from "./render.js";
+import { loadProblem, loadState, onSaveFailed, t } from "./state.js";
+import { applyStatic, render, toast, init as initRender } from "./render.js";
+import { init as initToday } from "./today.js";
 import { init as initSettings } from "./settings.js";
 import { protectStorage, init as initOffline } from "./offline.js";
 
 loadState();
-initRender(); initSettings(); initOffline();
+initRender(); initToday(); initSettings(); initOffline();
+onSaveFailed(() => toast(t("saveFailed"), "alert-triangle")); // every time: an unsaved tap must never look saved
 applyStatic();
 render();
 protectStorage();
+if (loadProblem) toast(t("loadProblem"), "alert-triangle");
 window.__smoke = { ready: true }; // lets the automated browser tests know startup finished

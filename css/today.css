@@ -1,5 +1,17 @@
-/* Today screen: the big craving counter. */
+/* Today screen: the big craving counter and the "I want one" button. */
 
-.hero { text-align: center; padding: 26px 16px 22px; }
+.hero { text-align: center; padding: 26px 16px 20px; }
 .hero b { display: block; font-size: 72px; line-height: 1; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .hero span { display: block; margin-top: 6px; color: var(--muted); font-weight: 600; font-size: 16px; }
+.hero small { display: block; min-height: 20px; margin-top: 4px; color: var(--muted); font-size: 13.5px; }
+
+.big-btn {
+  width: 100%; min-height: 72px; border-radius: 18px; border: 0; cursor: pointer; margin-bottom: 12px;
+  font: inherit; font-size: 20px; font-weight: 800; letter-spacing: -.01em;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  transition: transform .08s ease;
+}
+.big-btn:active { transform: scale(.98); }
+.big-btn svg { width: 26px; height: 26px; }
+.big-btn.want { background: var(--accent); color: var(--on-accent); }
+.note.center { text-align: center; }

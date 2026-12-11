@@ -14,7 +14,7 @@ const SHELL = [
   "./", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
   "css/tokens.css", "css/base.css", "css/sheets.css", "css/notices.css", "css/today.css", "css/responsive.css",
   "js/version.js", "js/dom.js", "js/icons.js", "js/i18n.js", "js/state.js", "js/dates.js", "js/render.js",
-  "js/today.js", "js/settings.js", "js/offline.js", "js/main.js"
+  "js/events.js", "js/today.js", "js/settings.js", "js/offline.js", "js/main.js"
 ];
 const INDEX = new URL("./", self.registration.scope).href;
 const INDEX_PATH = new URL(INDEX).pathname;

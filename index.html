@@ -37,8 +37,10 @@
       <div class="card hero">
         <b id="cravingCount">0</b>
         <span id="cravingLabel"></span>
+        <small id="lastCraving"></small>
       </div>
-      <p class="empty" data-i18n="todayEmpty"></p>
+      <button class="big-btn want" id="wantBtn" type="button"><i data-icon="flame"></i> <span data-i18n="wantOne"></span></button>
+      <p class="note center" id="wantHint" data-i18n="wantHint"></p>
     </section>
 
     <section class="tab" id="tabWeek" hidden>
@@ -78,6 +80,11 @@
         <button type="button" data-theme="light" data-i18n="themeLight"></button>
         <button type="button" data-theme="dark" data-i18n="themeDark"></button>
       </div>
+    </div>
+    <div class="field">
+      <span data-i18n="dayStartsAt"></span>
+      <select class="sel" id="dayStart"></select>
+      <small class="note" data-i18n="dayStartsNote"></small>
     </div>
     <div class="privacy">
       <i data-icon="lock"></i>

@@ -44,11 +44,18 @@ export function closeSheet(id) {
 
 // ---------- feedback ----------
 export function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+// toast(text, icon) shows a short message. With onUndo it stays 5 s and has an Undo button
+// (the next toast replaces it, so an old Undo can never undo the wrong thing).
 export let toastTimer;
-export function toast(msg, ic = "check") {
-  const el = $("toast"); el.innerHTML = icon(ic, "i") + " " + esc(msg); el.classList.add("show");
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+export function toast(msg, ic = "check", onUndo) {
+  const el = $("toast");
+  el.innerHTML = icon(ic, "i") + " <span>" + esc(msg) + "</span>" + (onUndo ? ' <button type="button" class="toast-undo">' + esc(t("undo")) + "</button>" : "");
+  if (onUndo) el.querySelector(".toast-undo").addEventListener("click", () => { hideToast(); onUndo(); }, { once: true });
+  el.classList.toggle("has-undo", !!onUndo);
+  el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, onUndo ? 5000 : 1800);
 }
+export function hideToast() { clearTimeout(toastTimer); $("toast").classList.remove("show", "has-undo"); }
 
 // Runs once at startup (called from main.js): connects the tab bar, sheet backdrops and Escape.
 export function init() {

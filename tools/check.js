@@ -183,6 +183,68 @@ eq("i18n", [1, 3, 5, 21].map(n => S.tn("cravingsToday", n)), ["želja danas", "�
 S.setLangValue("xx");
 eq("i18n", S.lang, "en", "unknown language falls back to English");
 
+// day keys: before "new day starts at" still counts for the day before
+const DK = mod.dates.dayKey, at = (y, mo, d, h, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();
+eq("days", DK(at(2026, 12, 11, 1, 30), 4), "2026-12-10", "01:30 with day start 04:00 → the day before");
+eq("days", DK(at(2026, 12, 11, 3, 59), 4), "2026-12-10", "03:59 → still the day before");
+eq("days", DK(at(2026, 12, 11, 4, 0), 4), "2026-12-11", "04:00 → the new day");
+eq("days", DK(at(2026, 12, 11, 23, 59), 4), "2026-12-11", "late evening → same day");
+eq("days", DK(at(2026, 12, 11, 1, 30), 0), "2026-12-11", "day start 00:00 → plain calendar day");
+eq("days", DK(at(2027, 1, 1, 2, 0), 4), "2026-12-31", "New Year's night counts for 31 December");
+eq("days", DK(at(2026, 3, 1, 3, 0), 4), "2026-02-28", "1 March early → 28 February");
+for (let i = 0; i < 800; i++) { // every day for 2 years (incl. summer/winter time changes): 12:00 → that day, 02:00 → the day before
+  const d = new Date(2026, 0, 1 + i), noon = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime();
+  const night = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 2, 30).getTime();
+  const prev = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+  if (DK(noon, 4) !== mod.dates.ymd(d) || DK(night, 4) !== mod.dates.ymd(prev)) { fail("days", "day key wrong around " + mod.dates.ymd(d)); break; }
+}
+eq("days", mod.dates.dateOfKey("2026-12-31").getDate(), 31, "dateOfKey gives that day");
+
+// data repair (normalizeState)
+const N = S.normalizeState;
+const empty = N("garbage");
+eq("repair", [empty.v, empty.cravings, empty.checkins, empty.settings], [1, [], {}, { dayStartsAt: 4, linkMinutes: 60, dailyGoal: null }], "nonsense → empty data with default settings");
+const t0 = at(2026, 12, 11, 10);
+const fixed = N({
+  cravings: [
+    { id: "b", at: t0 + 2000 }, { id: "a", at: t0 + 1000, smoke: { at: t0 + 5000, color: "red", reason: "boss" } },
+    { id: "a", at: t0 + 3000 }, null, "junk", { id: "x", at: "soon" }, { id: "y" }, { id: "z", at: -5 }, { id: "bool", at: true },
+    { id: "c", at: t0 + 4000, smoke: { at: t0 + 4100, color: "purple" }, auto: 1 }, { id: "d", at: String(t0 + 6000), smoke: { color: "red" } },
+    { id: "e", at: t0 + 7000, future: { keep: 1 } }
+  ],
+  checkins: { "2026-12-11": { energy: 7, stress: "8", guilt: 11, food: 0, happiness: 5.5, helped: null, note: 42, mood: "kept" }, "11.12.2026": { energy: 1 }, "2026-12-10": "bad" },
+  settings: { dayStartsAt: 25, linkMinutes: "30", dailyGoal: 0, theme: "kept" },
+  lastBackup: "never", futureField: { keep: true }
+});
+eq("repair", fixed.cravings.map(c => c.id).slice(0, 2), ["a", "b"], "cravings sorted by time");
+eq("repair", fixed.cravings.length, 6, "cravings without a valid time dropped");
+eq("repair", new Set(fixed.cravings.map(c => c.id)).size, 6, "duplicate ids made unique");
+eq("repair", fixed.cravings[0].smoke, { at: t0 + 5000, color: "red", reason: "boss" }, "valid cigarette kept");
+eq("repair", fixed.cravings.find(c => c.id === "c").smoke.color, "yellow", "unknown colour → yellow (never a false 'resisted')");
+check("repair", fixed.cravings.find(c => c.id === "c").auto === true, "auto becomes true/false");
+eq("repair", fixed.cravings.find(c => c.id === "d").at, t0 + 6000, "time given as text is repaired");
+eq("repair", fixed.cravings.find(c => c.id === "d").smoke, null, "cigarette without a time → none");
+eq("repair", fixed.cravings.find(c => c.id === "e").future, { keep: 1 }, "unknown craving fields kept");
+eq("repair", Object.keys(fixed.checkins), ["2026-12-11"], "check-ins with bad dates dropped");
+eq("repair", fixed.checkins["2026-12-11"], { energy: 7, stress: 8, note: "42", mood: "kept" }, "ratings must be whole numbers 1–10; others removed; note is text");
+eq("repair", fixed.settings, { dayStartsAt: 4, linkMinutes: 30, dailyGoal: null, theme: "kept" }, "settings repaired, unknown kept");
+check("repair", !("lastBackup" in fixed) && fixed.futureField.keep === true, "bad timestamp removed, unknown top-level field kept");
+eq("repair", JSON.stringify(N(JSON.parse(JSON.stringify(fixed)))), JSON.stringify(fixed), "repairing twice changes nothing");
+
+// cravings: add, remove, by day
+const E = mod.events;
+S.replaceState({});
+const c1 = E.addCraving(at(2026, 12, 11, 9)), c2 = E.addCraving(at(2026, 12, 11, 1));
+E.addCraving(at(2026, 12, 10, 22));
+eq("cravings", S.state.cravings.map(c => c.at), [at(2026, 12, 10, 22), at(2026, 12, 11, 1), at(2026, 12, 11, 9)], "kept in time order");
+check("cravings", c1.smoke === null && c1.auto === false && c1.id && c1.id !== c2.id, "new craving is green with its own id");
+eq("cravings", E.cravingsOn("2026-12-10").length, 2, "01:00 counts for the day before (day start 04:00)");
+eq("cravings", E.cravingsOn("2026-12-11").length, 1, "09:00 counts for its own day");
+S.state.settings.dayStartsAt = 0;
+eq("cravings", E.cravingsOn("2026-12-11").length, 2, "with day start 00:00 it moves to its calendar day");
+check("cravings", E.removeCraving(c2.id) && !E.removeCraving(c2.id) && S.state.cravings.length === 2, "remove once; removing again does nothing");
+eq("cravings", E.todayKey(at(2026, 12, 11, 0, 30)), "2026-12-11", "todayKey follows the setting");
+
 // ---------------------------------------------------------------- summary
 console.log("\n" + (failures ? "✗ " + failures + " problem(s), " : "✓ all good, ") + passes + " checks passed.");
 process.exit(failures ? 1 : 0);
