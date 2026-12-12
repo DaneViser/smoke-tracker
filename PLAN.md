@@ -1,6 +1,6 @@
 # Smoke Tracker — plan
 
-Status: **approved.** Done: M0 (skeleton), M1 (craving button), M2 ("I smoked"), M3 (check-in), M4 (history), M5 (backup), M6 (week stats), M7 (links). Next: M8.
+Status: **approved.** Done: M0–M7, and M8 except deploying (repo name and the push wait for your go-ahead).
 
 ## 1. The idea (translated from Serbian)
 

@@ -13,11 +13,13 @@ function assertEq(got, want, msg) { if (JSON.stringify(got) !== JSON.stringify(w
 
 // ---------- helpers ----------
 let app; // current app context
-async function boot({ lang = "en", storage = {}, data, rawState, reopen = false } = {}) {
+// welcome: true = a real first visit (the welcome cards show); otherwise the cards count as already seen.
+async function boot({ lang = "en", storage = {}, data, rawState, reopen = false, welcome = false } = {}) {
   if (!reopen) localStorage.clear(); // reopen: keep everything, like closing and reopening the app
   if (lang) localStorage.setItem(LANG_KEY, lang);
   for (const [k, v] of Object.entries(storage)) localStorage.setItem(k, v);
-  if (data !== undefined) localStorage.setItem(KEY, JSON.stringify(data));
+  if (data !== undefined) localStorage.setItem(KEY, JSON.stringify(Object.assign({ onboarded: !welcome }, data)));
+  else if (!reopen && rawState === undefined && !welcome) localStorage.setItem(KEY, JSON.stringify({ onboarded: true }));
   if (rawState !== undefined) localStorage.setItem(KEY, rawState);
   frame.src = "/?e2e=" + Date.now();
   await new Promise(r => { frame.onload = r; });
@@ -753,6 +755,83 @@ test("links: below 7 rated days it says how many more; with enough it explains, 
   app.click(app.q('#lkWindow [data-win="0"]'));
   assert(app.q('#lkWindow [data-win="0"]').classList.contains("on"), "window switch");
   noSideScroll("(links)");
+});
+
+// =====================================================================================
+// M8: welcome, daily limit, link window, trends
+// =====================================================================================
+test("welcome: three cards on a first visit, language switch, only once; reopen from Settings", async () => {
+  await boot({ welcome: true });
+  assert(app.shown("welcome"), "welcome on a first visit");
+  assert(app.visible("wStep0") && !app.visible("wBack"), "first card");
+  app.click(app.q('#wLang [data-lang="sr"]'));
+  assertEq(app.text(app.q("#wStep0 h2")), "Dobrodošlica", "switches to Serbian right there");
+  assertEq(app.text(app.q('#tabbar [data-tab="today"] span')), "Danas", "the app behind too");
+  app.click(app.q('#wLang [data-lang="en"]'));
+  app.click(app.$("wNext"));
+  assert(app.visible("wStep1") && app.qa("#wStep1 .w-colors li").length === 3, "colours card");
+  app.click(app.$("wBack"));
+  assert(app.visible("wStep0"), "back");
+  app.click(app.$("wNext")); app.click(app.$("wNext"));
+  assert(app.visible("wStep2") && app.text(app.$("wNext")) === "Start", "last card");
+  noSideScroll("(welcome)");
+  app.click(app.$("wNext"));
+  assert(!app.shown("welcome"), "closed");
+  await boot({ reopen: true, lang: null });
+  assert(!app.shown("welcome"), "not again after reopening");
+  app.click(app.$("settingsBtn"));
+  app.click(app.$("howBtn"));
+  assert(app.shown("welcome") && !app.shown("settings") && app.visible("wStep0"), "reopened from Settings");
+  app.click(app.$("wSkip"));
+  assert(!app.shown("welcome"), "skip closes");
+  await boot({ welcome: true, data: { cravings: [{ id: "a", at: Date.now() - MIN, smoke: null, auto: false }] } });
+  assert(!app.shown("welcome") && app.stored().onboarded === true, "existing data without the flag: no welcome, flag set");
+});
+
+test("daily limit: off by default; shows progress on Today without scolding", async () => {
+  await boot({ data: { cravings: [{ id: "a", at: Date.now() - 5 * MIN, smoke: smoke("red", Date.now() - 4 * MIN), auto: false }] } });
+  assert(!app.visible("goalLine"), "off by default");
+  app.click(app.$("settingsBtn"));
+  assertEq(app.$("goalSel").value, "", "No limit selected");
+  setInput(app.$("goalSel"), "3", "change");
+  assertEq(app.stored().settings.dailyGoal, 3, "saved");
+  assert(app.visible("goalLine") && app.text(app.$("goalText")) === "1 of 3 cigarettes today", "progress: " + app.text(app.$("goalText")));
+  app.click(app.$("smokedBtn")); app.click(app.$("smokeYellow"));
+  app.click(app.$("smokedBtn")); app.click(app.$("smokeYellow"));
+  app.click(app.$("smokedBtn")); app.click(app.$("smokeYellow"));
+  assertEq(app.text(app.$("goalText")), "4 of 3 cigarettes today", "over the limit: same plain line");
+  assertEq(app.$("goalFill").style.width, "100%", "bar full, not overflowing");
+  setInput(app.$("goalSel"), "", "change");
+  assert(!app.visible("goalLine") && app.stored().settings.dailyGoal === null, "turned off");
+});
+
+test("link window setting changes which craving a cigarette joins", async () => {
+  if (nearDayStart()) return;
+  await boot({ data: { cravings: [{ id: "k", at: Date.now() - 40 * MIN, smoke: null, auto: false }] } });
+  app.click(app.$("settingsBtn"));
+  assertEq(app.$("linkWin").value, "60", "60 min by default");
+  setInput(app.$("linkWin"), "30", "change");
+  assertEq(app.stored().settings.linkMinutes, 30, "saved");
+  app.click(app.$("smokedBtn"));
+  assert(!app.visible("smokeLinkLine"), "a 40-minute-old craving no longer links");
+  app.click(app.$("smokeClose"));
+  assert(app.q('#dots .dot.green[data-id="k"]'), "and it's drawn solid green (resisted)");
+});
+
+test("8-week trends appear once two weeks have entries", async () => {
+  await boot({ data: { cravings: [{ id: "a", at: weekAt(0, 0, 12), smoke: null, auto: false }] } });
+  app.click(tab("week"));
+  assert(!app.visible("trendCard"), "one week: no trend yet");
+  const cr = [];
+  for (let w = -5; w <= 0; w++) for (let i = 0; i < 3; i++) cr.push({ id: w + "-" + i, at: weekAt(w, 0, 9 + i), smoke: i ? smoke("yellow", weekAt(w, 0, 9 + i, 5)) : null, auto: false });
+  await boot({ data: { cravings: cr } });
+  app.click(tab("week"));
+  assert(app.visible("trendCard"), "trend shown");
+  assertEq(app.qa("#trendPer circle.pt").length, 6, "6 weeks with data → 6 points (2 empty weeks are gaps)");
+  const hit = app.qa("#trendResist .hit")[7];
+  hit.dispatchEvent(new app.w.MouseEvent("click", { bubbles: true }));
+  assert(/^Week of .*: 33% resisted$/.test(app.text(app.q("#trendResist .tip"))), "tooltip: " + app.text(app.q("#trendResist .tip")));
+  noSideScroll("(trends)");
 });
 
 // =====================================================================================

@@ -54,6 +54,10 @@
         <span id="cravingLabel"></span>
         <small id="cravingSplit"></small>
         <small id="lastCraving"></small>
+        <div class="goal" id="goalLine" hidden>
+          <div class="goal-bar"><span id="goalFill"></span></div>
+          <small id="goalText"></small>
+        </div>
       </div>
       <button class="big-btn want" id="wantBtn" type="button"><i data-icon="flame"></i> <span data-i18n="wantOne"></span></button>
       <button class="big-btn smoked" id="smokedBtn" type="button"><i data-icon="smoking"></i> <span data-i18n="smokedOne"></span></button>
@@ -106,6 +110,13 @@
             <p class="note" id="wkRatingsNote"></p>
             <div id="wkRatingsBox"><div class="chart" id="wkRatings"><div class="plot"></div></div></div>
           </div>
+        </div>
+        <div class="card" id="trendCard" hidden>
+          <h3 class="card-h" data-i18n="trendTitle"></h3>
+          <p class="trend-h" data-i18n="trendPerDay"></p>
+          <div class="chart" id="trendPer"><div class="plot"></div></div>
+          <p class="trend-h" data-i18n="trendResist"></p>
+          <div class="chart" id="trendResist"><div class="plot"></div></div>
         </div>
         <div class="card links" id="linksCard">
           <h3 class="card-h" data-i18n="linksTitle"></h3>
@@ -175,6 +186,16 @@
       <small class="note" data-i18n="dayStartsNote"></small>
     </div>
     <div class="field">
+      <span data-i18n="linkWindow"></span>
+      <select class="sel" id="linkWin"></select>
+      <small class="note" data-i18n="linkWindowNote"></small>
+    </div>
+    <div class="field">
+      <span data-i18n="dailyGoal"></span>
+      <select class="sel" id="goalSel"></select>
+      <small class="note" data-i18n="dailyGoalNote"></small>
+    </div>
+    <div class="field">
       <span data-i18n="backupTitle"></span>
       <p class="note" id="backupLast"></p>
       <div class="btn-list">
@@ -185,6 +206,7 @@
       </div>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
     </div>
+    <button class="pill wide how" id="howBtn" type="button"><i data-icon="info-circle"></i> <span data-i18n="howItWorks"></span></button>
     <div class="privacy">
       <i data-icon="lock"></i>
       <div><b data-i18n="privacyTitle"></b><p data-i18n="privacyText"></p></div>
@@ -230,6 +252,44 @@
     <div class="color-btns">
       <button class="color-btn red" id="smokeRed" type="button"><i data-icon="exclamation-mark"></i><b data-i18n="red"></b><small data-i18n="redSub"></small></button>
       <button class="color-btn yellow" id="smokeYellow" type="button"><i data-icon="minus"></i><b data-i18n="yellow"></b><small data-i18n="yellowSub"></small></button>
+    </div>
+  </div>
+</div>
+
+<!-- First visit: three short cards (welcome.js) -->
+<div class="modal" id="welcome">
+  <div class="sheet welcome" role="dialog" aria-modal="true" aria-labelledby="wTitle0">
+    <div class="w-step" id="wStep0">
+      <div class="seg small" id="wLang">
+        <button type="button" data-lang="en">English</button>
+        <button type="button" data-lang="sr">Srpski</button>
+      </div>
+      <h2 id="wTitle0" data-i18n="w0Title"></h2>
+      <p data-i18n="w0Text"></p>
+      <div class="w-btn want"><i data-icon="flame"></i> <span data-i18n="wantOne"></span></div>
+      <p class="note" data-i18n="w0Want"></p>
+      <div class="w-btn"><i data-icon="smoking"></i> <span data-i18n="smokedOne"></span></div>
+      <p class="note" data-i18n="w0Smoked"></p>
+    </div>
+    <div class="w-step" id="wStep1" hidden>
+      <h2 data-i18n="w1Title"></h2>
+      <ul class="w-colors">
+        <li><span class="d red"><i data-icon="exclamation-mark"></i></span><div><b data-i18n="red"></b><p data-i18n="w1Red"></p></div></li>
+        <li><span class="d yellow"><i data-icon="minus"></i></span><div><b data-i18n="yellow"></b><p data-i18n="w1Yellow"></p></div></li>
+        <li><span class="d green"><i data-icon="check"></i></span><div><b data-i18n="resisted"></b><p data-i18n="w1Green"></p></div></li>
+      </ul>
+      <p class="note" data-i18n="w1Evening"></p>
+    </div>
+    <div class="w-step" id="wStep2" hidden>
+      <h2 data-i18n="w2Title"></h2>
+      <div class="privacy"><i data-icon="lock"></i><div><p data-i18n="w2Text"></p></div></div>
+      <p class="note" data-i18n="w2Backup"></p>
+    </div>
+    <div class="w-dots" id="wDots"><span></span><span></span><span></span></div>
+    <div class="sheet-actions">
+      <button class="pill" id="wBack" type="button"><i data-icon="chevron-left"></i> <span data-i18n="wBack"></span></button>
+      <button class="pill" id="wSkip" type="button" data-i18n="wSkip"></button>
+      <button class="pill primary" id="wNext" type="button"></button>
     </div>
   </div>
 </div>

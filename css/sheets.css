@@ -27,3 +27,20 @@
 .wipe-box { margin-top: 10px; display: grid; gap: 8px; }
 .wipe-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .pill.danger-solid { background: var(--danger); border-color: var(--danger); color: var(--surface); height: 48px; }
+
+/* Welcome cards */
+.welcome h2 { margin: 18px 0 6px; }
+.welcome p { margin: 0 0 10px; }
+.w-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border-radius: 14px; font-weight: 800; font-size: 17px; margin: 12px 0 6px; border: 1px solid var(--line); background: var(--surface-2); }
+.w-btn.want { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.w-btn svg { width: 22px; height: 22px; }
+.w-colors { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 12px; }
+.w-colors li { display: flex; gap: 12px; align-items: flex-start; }
+.w-colors .d { width: 34px; height: 34px; flex: none; }
+.w-colors .d svg { width: 18px; height: 18px; stroke-width: 2.6; }
+.w-colors p { margin: 0; font-size: 14px; color: var(--muted); }
+.w-dots { display: flex; justify-content: center; gap: 8px; margin: 18px 0 14px; }
+.w-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.w-dots span.on { background: var(--accent); }
+.welcome .sheet-actions .pill { min-width: 0; flex: 1; }
+.how { margin-bottom: 14px; }

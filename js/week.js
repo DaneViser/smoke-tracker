@@ -10,6 +10,7 @@ import { delta, mondayOf, weekStats } from "./stats.js";
 import { attachTips, stackedColumns } from "./charts.js";
 import { KINDS } from "./dots.js";
 import { renderLinks } from "./links.js";
+import { renderTrends } from "./trends.js";
 
 let viewMon = ""; // Monday of the week on screen ("" = this week)
 let showTable = false;
@@ -72,6 +73,7 @@ export function renderWeek() {
   $("wkToday").hidden = mon === thisMon;
   $("wkNothing").hidden = w.hasData;
   $("wkBody").hidden = !w.hasData;
+  renderTrends(); // like links: not tied to the week on screen
   renderLinks(); // not tied to the week on screen: it looks back over 4 / 8 weeks or everything
   if (!w.hasData) return;
 

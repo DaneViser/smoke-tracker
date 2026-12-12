@@ -3,7 +3,7 @@
 // The "I smoked" button opens smoked.js.
 
 import { $ } from "./dom.js";
-import { lastSaveOk, t, tn } from "./state.js";
+import { lastSaveOk, state, t, tn } from "./state.js";
 import { dateOfKey, fmtDayLong, fmtTime } from "./dates.js";
 import { addCraving, cravingsOn, removeCraving, tally, todayKey } from "./events.js";
 import { dotsHtml, legendHtml } from "./dots.js";
@@ -24,6 +24,13 @@ export function renderToday() {
   $("cravingSplit").textContent = n ? splitText(tally(list)) : "";
   $("lastCraving").textContent = n ? t("lastCraving", { time: fmtTime(list[n - 1].at) }) : "";
   $("wantHint").hidden = n > 0;
+  // optional daily limit: shown plainly, never as a warning (PLAN.md: the app doesn't scold)
+  const goal = state.settings.dailyGoal, smoked = tally(list).smoked;
+  $("goalLine").hidden = !goal;
+  if (goal) {
+    $("goalText").textContent = t("goalLine", { n: smoked, g: goal });
+    $("goalFill").style.width = Math.min(100, (smoked / goal) * 100) + "%";
+  }
 
   $("dotsCard").hidden = n === 0;
   $("dots").innerHTML = dotsHtml(list, now);

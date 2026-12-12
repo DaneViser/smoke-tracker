@@ -13,7 +13,7 @@ milestone at a time and only when the user asks for it.
 - **User data lives only in this browser's `localStorage` on the phone.** It is personal health data: never send
   it anywhere, never add analytics, fonts or scripts from other sites (`tools/check.js` fails if you do).
 - Two languages: **English (`en`) and Serbian Latin script (`sr`)**. Never use Cyrillic.
-- Not deployed yet (hosting is decided in M8). Not pushed anywhere unless the user says so.
+- Not deployed yet: hosting (GitHub Pages) and the repo name wait for the user's go-ahead. Not pushed anywhere unless the user says so.
 
 ## Files
 
@@ -39,9 +39,9 @@ milestone at a time and only when the user asks for it.
 |---|---|
 | `tokens.css` | Colour variables. Dark mode is defined **twice** (media query + `[data-theme="dark"]`); change both. `--red`, `--yellow`, `--green` (+ `-soft`, `--on-…` for icons on them) are only for craving outcomes. |
 | `base.css` | Body, layout, header, `.icon-btn`, `.pill`, `.seg`, `.field`, `.inp`, `.card`, `.empty`, bottom tab bar, icon sizes. `[hidden]` always hides. |
-| `sheets.css` | Bottom sheets (`.modal`, `.sheet`, `.p-top`, `.p-close`), privacy box, Settings backup buttons, delete-all box, restore sheet. |
+| `sheets.css` | Bottom sheets (`.modal`, `.sheet`, `.p-top`, `.p-close`), privacy box, Settings backup buttons, delete-all box, restore sheet, welcome cards. |
 | `notices.css` | "New version" bar, toast (with optional Undo button), backup reminder card. |
-| `today.css` | Today screen: counter, big "I want one" button. |
+| `today.css` | Today screen: counter, big "I want one" button, daily-limit bar. |
 | `smoke.css` | "I smoked" button, today's dots + legend, the "I smoked" sheet (chips, time, Red / Yellow), the edit-entry sheet. |
 | `checkin.css` | Check-in card on Today (values grid) and the check-in sheet (sliders). `.good` / `.bad` number colours. |
 | `history.css` | History tab (day rows, "open another day") and the day sheet. |
@@ -76,7 +76,9 @@ milestone at a time and only when the user asks for it.
 | `charts.js` | Hand-made SVG: `stackedColumns()`, `lineChart()`, `scatter()`, `niceScale()`, `attachTips()` (tap / hover tooltips). Follows the dataviz rules in its header. |
 | `week.js` | Week tab: navigator, tiles vs last week, encouragement line, per-day chart + table, time of day, reasons, check-in averages. |
 | `links.js` | "How your day relates to smoking" (Week tab): per rating high/low sentences, strength label (Spearman), scatter on tap, "did cigarettes help" lines, 4 / 8 weeks / all, 7-day minimum. |
-| `settings.js` | Settings sheet: language, theme, "new day starts at", privacy note, version. |
+| `trends.js` | 8-week trends on the Week tab (cigarettes a day, resisted share), shown once 2 weeks have entries. |
+| `welcome.js` | First-visit cards (`maybeWelcome()`, once; sets `onboarded`), reopened from Settings → How it works. |
+| `settings.js` | Settings sheet: language, theme, "new day starts at", link window, daily limit, how it works, backup (files.js), privacy note, delete all, version. |
 | `offline.js` | Service worker registration, `navigator.storage.persist()`, new-version check. |
 
 Rules that keep modules safe:
@@ -137,5 +139,5 @@ node tools/e2e.js     # real app in headless Chrome/Edge at 375×812; after ever
 ```
 
 Add unit tests for new pure logic to `tools/check.js` and a browser scenario for every new screen or flow to
-`tools/e2e/tests.js`. Service workers don't run in the tests; check offline by hand in Chrome/Edge
+`tools/e2e/tests.js`. In the browser tests `boot()` marks the welcome cards as seen unless you pass `welcome: true`. Service workers don't run in the tests; check offline by hand in Chrome/Edge
 (DevTools → Application → Service workers → Offline).
