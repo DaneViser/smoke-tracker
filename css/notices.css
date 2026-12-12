@@ -20,3 +20,9 @@
   border: 0; border-radius: 99px; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 800;
   min-height: 36px; padding: 0 14px; margin-left: 6px; cursor: pointer;
 }
+
+/* Backup reminder card (Today) */
+.nag { display: flex; gap: 12px; align-items: flex-start; border-color: var(--accent); background: var(--accent-soft); }
+.nag > [data-icon] { color: var(--accent); flex: none; margin-top: 2px; }
+.nag p { margin: 2px 0 10px; font-size: 14px; }
+.nag-btns { display: flex; gap: 8px; flex-wrap: wrap; }

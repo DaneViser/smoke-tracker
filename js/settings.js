@@ -4,6 +4,7 @@ import { $ } from "./dom.js";
 import { getTheme, lang, save, saveLang, saveTheme, state, t } from "./state.js";
 import { APP_VERSION } from "./version.js";
 import { applyStatic, closeSheet, openSheet, render } from "./render.js";
+import { renderBackupInfo } from "./files.js";
 
 export function renderSettings() {
   [...$("langSeg").children].forEach(b => b.classList.toggle("on", b.dataset.lang === lang));
@@ -11,6 +12,7 @@ export function renderSettings() {
   [...$("themeSeg").children].forEach(b => b.classList.toggle("on", b.dataset.theme === th));
   $("dayStart").value = String(state.settings.dayStartsAt);
   $("versionLine").textContent = t("version", { v: APP_VERSION });
+  renderBackupInfo();
 }
 
 export function openSettings() { renderSettings(); openSheet("settings"); }

@@ -61,7 +61,7 @@ export const isOpen = (c, now = Date.now()) => !c.smoke && now - c.at < state.se
 export function addSmoke({ at = Date.now(), color, reason = "", link = true } = {}) {
   const smoke = { at, color: color === "red" ? "red" : "yellow", reason: str(reason, 200).trim() };
   const open = link ? openCravingFor(at) : null;
-  if (open) { open.smoke = smoke; save(); return { craving: open, linked: true }; }
+  if (open) { open.smoke = smoke; open.edited = Date.now(); save(); return { craving: open, linked: true }; }
   const c = { id: uid(), at, smoke, auto: true };
   state.cravings.push(c);
   sortCravings();
@@ -74,7 +74,7 @@ export function undoSmoke({ craving, linked }) {
   if (!linked) return removeCraving(craving.id);
   const c = findCraving(craving.id);
   if (!c) return false;
-  c.smoke = null; save();
+  c.smoke = null; c.edited = Date.now(); save();
   return true;
 }
 
@@ -84,6 +84,7 @@ export function updateCraving(id, { at, smoke }) {
   const c = findCraving(id);
   if (!c) return null;
   if (at != null) c.at = at;
+  c.edited = Date.now();
   if (smoke === null) c.smoke = null;
   else if (smoke) {
     c.smoke = Object.assign({}, c.smoke, smoke, { color: smoke.color === "red" ? "red" : "yellow", reason: str(smoke.reason, 200).trim() });

@@ -37,6 +37,17 @@
 
   <main>
     <section class="tab" id="tabToday">
+      <div class="card nag" id="nag" hidden>
+        <i data-icon="device-floppy"></i>
+        <div>
+          <b data-i18n="nagTitle"></b>
+          <p data-i18n="nagText"></p>
+          <div class="nag-btns">
+            <button class="pill primary" id="nagBackup" type="button" data-i18n="backupNow"></button>
+            <button class="pill" id="nagLater" type="button" data-i18n="later"></button>
+          </div>
+        </div>
+      </div>
       <div class="card hero">
         <b id="cravingCount">0</b>
         <span id="cravingLabel"></span>
@@ -112,9 +123,31 @@
       <select class="sel" id="dayStart"></select>
       <small class="note" data-i18n="dayStartsNote"></small>
     </div>
+    <div class="field">
+      <span data-i18n="backupTitle"></span>
+      <p class="note" id="backupLast"></p>
+      <div class="btn-list">
+        <button class="pill" id="exportBtn" type="button"><i data-icon="device-floppy"></i> <span data-i18n="backupSave"></span></button>
+        <button class="pill" id="importBtn" type="button"><i data-icon="upload"></i> <span data-i18n="backupRestore"></span></button>
+        <button class="pill" id="csvCravings" type="button"><i data-icon="table"></i> <span data-i18n="csvEntries"></span></button>
+        <button class="pill" id="csvCheckins" type="button"><i data-icon="table"></i> <span data-i18n="csvCheckins"></span></button>
+      </div>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
     <div class="privacy">
       <i data-icon="lock"></i>
       <div><b data-i18n="privacyTitle"></b><p data-i18n="privacyText"></p></div>
+    </div>
+    <div class="field">
+      <button class="pill danger" id="wipeBtn" type="button"><i data-icon="trash"></i> <span data-i18n="wipe"></span></button>
+      <div class="wipe-box" id="wipeBox" hidden>
+        <p class="note" data-i18n="wipeText"></p>
+        <label class="note" for="wipeInput" id="wipeHint"></label>
+        <div class="wipe-row">
+          <input class="inp" id="wipeInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button class="pill danger-solid" id="wipeConfirm" type="button" data-i18n="wipeGo"></button>
+        </div>
+      </div>
     </div>
     <p class="note" id="versionLine"></p>
   </div>
@@ -146,6 +179,24 @@
     <div class="color-btns">
       <button class="color-btn red" id="smokeRed" type="button"><i data-icon="exclamation-mark"></i><b data-i18n="red"></b><small data-i18n="redSub"></small></button>
       <button class="color-btn yellow" id="smokeYellow" type="button"><i data-icon="minus"></i><b data-i18n="yellow"></b><small data-i18n="yellowSub"></small></button>
+    </div>
+  </div>
+</div>
+
+<!-- Restore a backup: Replace or Merge (opens on top of Settings) -->
+<div class="modal" id="restoreSheet">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="restoreTitle">
+    <div class="p-top">
+      <h2 id="restoreTitle" data-i18n="restoreTitle"></h2>
+      <button class="p-close" id="restoreClose" type="button" data-i18n-aria="close"><i data-icon="x"></i></button>
+    </div>
+    <div class="field"><span data-i18n="restoreInFile"></span><p id="restoreFile"></p></div>
+    <div class="field"><span data-i18n="restoreOnPhone"></span><p id="restoreNow"></p></div>
+    <p class="note" data-i18n="restoreExplain"></p>
+    <div class="btn-list restore-btns">
+      <button class="pill primary wide" id="restoreMerge" type="button"><span data-i18n="restoreMerge"></span></button>
+      <button class="pill wide danger" id="restoreReplace" type="button"><span data-i18n="restoreReplace"></span></button>
+      <button class="pill wide" id="restoreCancel" type="button"><span data-i18n="cancel"></span></button>
     </div>
   </div>
 </div>

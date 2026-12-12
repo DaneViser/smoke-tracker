@@ -2,4 +2,4 @@
 // compare this with the live js/version.js and show "New version — tap to refresh" when it differs
 // (see checkForUpdate() in offline.js).
 
-export const APP_VERSION = "2026-12-12.3";
+export const APP_VERSION = "2026-12-12.4";

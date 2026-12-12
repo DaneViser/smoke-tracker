@@ -335,6 +335,38 @@ RT.saveCheckin("2026-12-09", {}, "just a note");
 eq("checkin", RT.ratedCount(RT.getCheckin("2026-12-09")), 0, "a note alone is kept");
 eq("dates", [D.shiftKey("2026-12-31", 1), D.shiftKey("2026-03-01", -1), D.shiftKey("2026-10-25", 1)], ["2027-01-01", "2026-02-28", "2026-10-26"], "shiftKey over month/year ends and time changes");
 
+// backups (M5)
+const B = mod.backup;
+check("backup", B.parseBackup("{nope") === null && B.parseBackup("[1,2]") === null && B.parseBackup('{"weeks":{}}') === null, "not JSON / not ours → refused");
+const pb = B.parseBackup(JSON.stringify({ cravings: [{ id: "x", at: base }, { id: "y" }], checkins: {} }));
+check("backup", pb && pb.cravings.length === 1 && pb.settings.dayStartsAt === 4, "our backup → cleaned data");
+eq("backup", B.summarize(S.normalizeState({ cravings: [{ id: "1", at: at(2026, 12, 11, 2) }, { id: "2", at: at(2026, 12, 3, 12) }], checkins: { "2026-12-12": { energy: 3 } } })),
+  { cravings: 2, checkins: 1, first: "2026-12-03", last: "2026-12-12" }, "summary with first/last day (after midnight → day before)");
+const cur = S.normalizeState({ cravings: [{ id: "a", at: base }, { id: "b", at: base + M, smoke: { at: base + 2 * M, color: "red" } }], checkins: { "2026-12-10": { energy: 2, at: 10 }, "2026-12-11": { energy: 5, at: 50 } }, settings: { linkMinutes: 30 }, lastBackup: 99 });
+const inc = S.normalizeState({ cravings: [{ id: "a", at: base, smoke: { at: base + 5 * M, color: "yellow" } }, { id: "b", at: base + M }, { id: "c", at: base + 9 * M }], checkins: { "2026-12-10": { energy: 9, at: 20 }, "2026-12-11": { energy: 1, at: 40 }, "2026-12-09": { stress: 4, at: 5 } }, settings: { linkMinutes: 90 } });
+const mg = B.mergeStates(cur, inc);
+eq("merge", mg.cravings.map(c => c.id), ["a", "b", "c"], "union by id, sorted");
+eq("merge", [mg.cravings[0].smoke && mg.cravings[0].smoke.color, mg.cravings[1].smoke && mg.cravings[1].smoke.color], ["yellow", "red"], "newer version of the same entry wins (here: the one with the later cigarette)");
+eq("merge", [mg.checkins["2026-12-10"].energy, mg.checkins["2026-12-11"].energy, mg.checkins["2026-12-09"].stress], [9, 5, 4], "check-ins: newer 'at' wins, new days added");
+eq("merge", [mg.settings.linkMinutes, mg.lastBackup], [30, 99], "this phone's settings and backup date kept");
+const ed = S.normalizeState({ cravings: [{ id: "a", at: base, smoke: null, edited: base + 60 * M }] });
+eq("merge", B.mergeStates(inc, ed).cravings[0].smoke, null, "an entry edited later ('resisted after all') wins over an older cigarette");
+eq("merge", JSON.stringify(B.mergeStates(cur, cur)), JSON.stringify(S.normalizeState(cur)), "merging with itself changes nothing");
+eq("csv", ["plain", "a,b", 'say "hi"', "=SUM(A1)", "-5", "@x", "line\nbreak", null].map(B.csvField), ["plain", '"a,b"', '"say ""hi"""', "'=SUM(A1)", "'-5", "'@x", '"line\nbreak"', ""], "CSV escaping, formulas defused");
+const csvS = S.normalizeState({ cravings: [{ id: "a", at: at(2026, 12, 11, 1, 5), smoke: { at: at(2026, 12, 11, 1, 20), color: "red", reason: "kafa, posao" }, auto: false }, { id: "b", at: at(2026, 12, 11, 9) }], checkins: { "2026-12-10": { energy: 3, note: "ok" } } });
+const lines = B.cravingsCsv(csvS).replace(/^\ufeff/, "").trim().split("\r\n");
+eq("csv", lines, ["day,craving_time,outcome,smoked_time,reason,without_craving_tap", '2026-12-10,01:05,red,01:20,"kafa, posao",no', "2026-12-11,09:00,resisted,,,no"], "entries CSV (after midnight → day before)");
+eq("csv", B.checkinsCsv(csvS).replace(/^\ufeff/, "").trim().split("\r\n")[1], "2026-12-10,3,,,,,,,,ok", "check-ins CSV, skipped = empty");
+check("csv", B.cravingsCsv(csvS).startsWith("\ufeff"), "starts with a BOM so Excel reads č/ž");
+const D7 = 7 * B.DAY, nowR = base + 30 * B.DAY;
+check("remind", !B.needsBackupReminder(S.normalizeState({}), nowR), "no data → no reminder");
+check("remind", !B.needsBackupReminder(S.normalizeState({ cravings: [{ id: "a", at: nowR - 2 * B.DAY }] }), nowR), "first entry 2 days ago → not yet");
+check("remind", B.needsBackupReminder(S.normalizeState({ cravings: [{ id: "a", at: nowR - D7 }] }), nowR), "first entry 7 days ago, never backed up → remind");
+check("remind", !B.needsBackupReminder(S.normalizeState({ cravings: [{ id: "a", at: nowR - 20 * B.DAY }], lastBackup: nowR - 10 * B.DAY }), nowR), "nothing new since the backup → no reminder");
+check("remind", B.needsBackupReminder(S.normalizeState({ cravings: [{ id: "a", at: nowR - B.DAY }], lastBackup: nowR - 8 * B.DAY }), nowR), "new data and backup 8 days old → remind");
+check("remind", !B.needsBackupReminder(S.normalizeState({ cravings: [{ id: "a", at: nowR - B.DAY }], lastBackup: nowR - 8 * B.DAY, backupSnooze: nowR + 1000 }), nowR), "'Later' snoozes it");
+check("repair", S.normalizeState({ cravings: [{ id: "a", at: 5, edited: "x" }] }).cravings[0].edited === undefined, "bad 'edited' dropped");
+
 // ---------------------------------------------------------------- summary
 console.log("\n" + (failures ? "✗ " + failures + " problem(s), " : "✓ all good, ") + passes + " checks passed.");
 process.exit(failures ? 1 : 0);

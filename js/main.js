@@ -8,11 +8,12 @@ import { init as initSmoked } from "./smoked.js";
 import { init as initEntry } from "./entry.js";
 import { init as initCheckin } from "./checkin.js";
 import { init as initHistory } from "./history.js";
+import { init as initFiles } from "./files.js";
 import { init as initSettings } from "./settings.js";
 import { protectStorage, init as initOffline } from "./offline.js";
 
 loadState();
-initRender(); initToday(); initSmoked(); initEntry(); initCheckin(); initHistory(); initSettings(); initOffline();
+initRender(); initToday(); initSmoked(); initEntry(); initCheckin(); initHistory(); initFiles(); initSettings(); initOffline();
 onSaveFailed(() => toast(t("saveFailed"), "alert-triangle")); // every time: an unsaved tap must never look saved
 applyStatic();
 render();

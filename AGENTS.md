@@ -39,8 +39,8 @@ milestone at a time and only when the user asks for it.
 |---|---|
 | `tokens.css` | Colour variables. Dark mode is defined **twice** (media query + `[data-theme="dark"]`); change both. `--red`, `--yellow`, `--green` (+ `-soft`, `--on-…` for icons on them) are only for craving outcomes. |
 | `base.css` | Body, layout, header, `.icon-btn`, `.pill`, `.seg`, `.field`, `.inp`, `.card`, `.empty`, bottom tab bar, icon sizes. `[hidden]` always hides. |
-| `sheets.css` | Bottom sheets (`.modal`, `.sheet`, `.p-top`, `.p-close`), privacy box. |
-| `notices.css` | "New version" bar, toast (with optional Undo button). |
+| `sheets.css` | Bottom sheets (`.modal`, `.sheet`, `.p-top`, `.p-close`), privacy box, Settings backup buttons, delete-all box, restore sheet. |
+| `notices.css` | "New version" bar, toast (with optional Undo button), backup reminder card. |
 | `today.css` | Today screen: counter, big "I want one" button. |
 | `smoke.css` | "I smoked" button, today's dots + legend, the "I smoked" sheet (chips, time, Red / Yellow), the edit-entry sheet. |
 | `checkin.css` | Check-in card on Today (values grid) and the check-in sheet (sliders). `.good` / `.bad` number colours. |
@@ -69,6 +69,8 @@ milestone at a time and only when the user asks for it.
 | `checkin.js` | Check-in sheet (`openCheckin(dayKey)`) and the card on Today (`renderCheckinCard()`), `dayTitle()`. |
 | `dots.js` | Drawing craving dots: `dotsHtml()` (tappable, with time), `miniDotsHtml()`, `legendHtml()`, `kindOf()`, `KINDS` (colour + icon per outcome). |
 | `history.js` | History tab (`renderHistory()`, 30 days at a time) and the day sheet (`openDay(key)`): entries, check-in, add a missed entry. |
+| `backup.js` | Backups, pure part: `parseBackup()`, `summarize()`, `mergeStates()` (by id / day, newer wins), `cravingsCsv()` / `checkinsCsv()` (`csvField()` defuses formulas), `needsBackupReminder()`. |
+| `files.js` | Backup buttons (share sheet on phones, download on computers), restore sheet (Replace / Merge; keeps `smoketracker.v1.before-restore`), reminder card (`renderNag()`), delete all data (typed word). |
 | `settings.js` | Settings sheet: language, theme, "new day starts at", privacy note, version. |
 | `offline.js` | Service worker registration, `navigator.storage.persist()`, new-version check. |
 
@@ -92,10 +94,12 @@ state = {
   cravings: [                      // every urge, sorted by time; green = smoke is null
     { id: "mj3k2a9x1f", at: 1765459200000, smoke: null, auto: false }
     // smoke: { at, color: "red" | "yellow", reason }; auto: true = logged via "I smoked" with no craving tap (then at === smoke.at)
+    // edited: ms of the last change in the app (optional; merging backups uses it)
   ],
   checkins: { "2026-12-11": { energy: 6, stress: 8, /* … 1–10, missing = skipped */ note: "", at: 0 } },  // removed when empty
   settings: { dayStartsAt: 4, linkMinutes: 60, dailyGoal: null },
-  lastBackup, backupSnooze          // M5
+  lastBackup, backupSnooze,         // ms: last backup saved; reminder hidden until
+  onboarded                         // welcome cards seen (M8)
 }
 ```
 

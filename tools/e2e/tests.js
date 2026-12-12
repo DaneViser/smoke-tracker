@@ -545,6 +545,115 @@ test("history shows 30 days at a time", async () => {
 });
 
 // =====================================================================================
+// M5: backup
+// =====================================================================================
+// Catch files the app hands over (download path: no touch screen in the tests).
+function catchDownloads() {
+  const got = [];
+  app.w.URL.createObjectURL = blob => { const o = { blob }; got.push(o); return "blob:test-" + got.length; };
+  app.w.URL.revokeObjectURL = () => {};
+  app.w.HTMLAnchorElement.prototype.click = function () { got[got.length - 1].name = this.download; };
+  return got;
+}
+async function chooseFile(text, name = "backup.json") {
+  app.$("toast").classList.remove("show"); // wait below for a NEW toast or the sheet
+  const dt = new app.w.DataTransfer();
+  dt.items.add(new app.w.File([text], name, { type: "application/json" }));
+  app.$("importFile").files = dt.files;
+  app.$("importFile").dispatchEvent(new app.w.Event("change", { bubbles: true }));
+  for (let i = 0; i < 40 && !app.shown("restoreSheet") && !app.$("toast").classList.contains("show"); i++) await sleep(25);
+}
+const sample = () => ({
+  cravings: [
+    { id: "a", at: daysAgo(3, 10), smoke: smoke("red", daysAgo(3, 10, 5), "work, deadline"), auto: false },
+    { id: "b", at: daysAgo(2, 15), smoke: null, auto: false },
+    { id: "c", at: daysAgo(1, 9), smoke: smoke("yellow", daysAgo(1, 9), "=1+1"), auto: true }
+  ],
+  checkins: { [keyStr(daysAgo(2, 12))]: { energy: 4, stress: 8, note: "rough, \"long\" day", at: daysAgo(2, 22) } },
+  settings: { dayStartsAt: 4, linkMinutes: 45, dailyGoal: null }
+});
+
+test("backup round trip: save → delete all → restore (Replace) gives identical data", async () => {
+  await boot({ data: sample() });
+  const got = catchDownloads();
+  app.click(app.$("settingsBtn"));
+  assertEq(app.text(app.$("backupLast")), "No backup yet.", "never backed up");
+  app.click(app.$("exportBtn"));
+  await sleep(50);
+  assertEq(got.length, 1, "one file");
+  assert(/^smoke-tracker-\d{4}-\d{2}-\d{2}\.json$/.test(got[0].name), "file name: " + got[0].name);
+  const text = await got[0].blob.text();
+  const before = app.stored();
+  assert(before.lastBackup && /^Last backup: /.test(app.text(app.$("backupLast"))), "last backup date saved and shown");
+  app.click(app.$("wipeBtn"));
+  assert(app.visible("wipeBox") && /Type delete to confirm/.test(app.text(app.$("wipeHint"))), "asks to type the word");
+  app.$("wipeInput").value = "nope";
+  app.click(app.$("wipeConfirm"));
+  assertEq(app.stored().cravings.length, 3, "wrong word → nothing deleted");
+  app.$("wipeInput").value = "Delete";
+  app.click(app.$("wipeConfirm"));
+  assertEq([app.stored().cravings.length, Object.keys(app.stored().checkins).length], [0, 0], "all deleted");
+  assert(!app.shown("settings") && /All data deleted/.test(app.text(app.$("toast"))), "settings closed, toast");
+  app.click(app.$("settingsBtn"));
+  await chooseFile(text);
+  assert(app.shown("restoreSheet"), "restore sheet open");
+  assert(/3 cravings, 1 check-ins/.test(app.text(app.$("restoreFile"))), "file summary: " + app.text(app.$("restoreFile")));
+  assert(/0 cravings, 0 check-ins/.test(app.text(app.$("restoreNow"))), "phone summary");
+  app.click(app.$("restoreReplace"));
+  const after = app.stored();
+  assertEq(JSON.stringify([after.cravings, after.checkins, after.settings]), JSON.stringify([before.cravings, before.checkins, before.settings]), "identical after restore");
+  assert(!app.shown("restoreSheet") && /Backup restored/.test(app.text(app.$("toast"))), "done");
+  app.click(tab("history"));
+  assertEq(app.qa("#historyList .h-day").length, 3, "history shows the restored days");
+});
+
+test("restore: Merge keeps both; a wrong file is refused", async () => {
+  await boot({ data: { cravings: [{ id: "mine", at: daysAgo(1, 20), smoke: null, auto: false }] } });
+  app.click(app.$("settingsBtn"));
+  await chooseFile("this is not json");
+  assert(!app.shown("restoreSheet") && /isn't a Smoke Tracker backup/.test(app.text(app.$("toast"))), "bad file");
+  await chooseFile(JSON.stringify({ weeks: {}, program: [] }));
+  assert(!app.shown("restoreSheet"), "a gym-tracker backup is refused");
+  await chooseFile(JSON.stringify(sample()));
+  app.click(app.$("restoreMerge"));
+  const s = app.stored();
+  assertEq(s.cravings.map(c => c.id).sort(), ["a", "b", "c", "mine"], "both kept");
+  assertEq(s.settings.linkMinutes, 60, "this phone's settings kept");
+  assert(app.w.localStorage.getItem(KEY + ".before-restore"), "a copy of the data before restoring is kept");
+  await chooseFile(JSON.stringify(sample()));
+  app.click(app.$("restoreCancel"));
+  assertEq(app.stored().cravings.length, 4, "cancel changes nothing");
+});
+
+test("CSV: entries and check-ins as spreadsheets", async () => {
+  await boot({ data: sample() });
+  const got = catchDownloads();
+  app.click(app.$("settingsBtn"));
+  app.click(app.$("csvCravings")); app.click(app.$("csvCheckins"));
+  await sleep(50);
+  assert(/^smoke-tracker-entries-.*\.csv$/.test(got[0].name) && /^smoke-tracker-checkins-.*\.csv$/.test(got[1].name), "names");
+  const rows = (await got[0].blob.text()).replace(/^﻿/, "").trim().split("\r\n");
+  assertEq(rows.length, 4, "header + 3 entries");
+  assert(rows[1].endsWith(',red,10:05,"work, deadline",no') && rows[3].includes(",'=1+1,yes"), "rows: " + rows.join(" | "));
+  const ci = (await got[1].blob.text()).replace(/^﻿/, "").trim().split("\r\n");
+  assert(ci[1].endsWith(',4,8,,,,,,,"rough, ""long"" day"'), "check-in row: " + ci[1]);
+});
+
+test("backup reminder: shows after a week without a backup, 'Later' hides it, saving clears it", async () => {
+  await boot({ data: { cravings: [{ id: "a", at: daysAgo(9, 12), smoke: null, auto: false }] } });
+  assert(app.visible("nag"), "reminder shown");
+  app.click(app.$("nagLater"));
+  assert(!app.visible("nag") && app.stored().backupSnooze > Date.now(), "snoozed");
+  await boot({ data: { cravings: [{ id: "a", at: daysAgo(9, 12), smoke: null, auto: false }] } });
+  const got = catchDownloads();
+  app.click(app.$("nagBackup"));
+  await sleep(50);
+  assert(got.length === 1 && !app.visible("nag"), "backup made, reminder gone");
+  await boot({ data: { cravings: [{ id: "a", at: daysAgo(2, 12), smoke: null, auto: false }] } });
+  assert(!app.visible("nag"), "not for new users in their first week");
+});
+
+// =====================================================================================
 // run
 // =====================================================================================
 for (const t of tests) {

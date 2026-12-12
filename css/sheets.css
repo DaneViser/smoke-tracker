@@ -17,3 +17,13 @@
 .privacy > [data-icon] { color: var(--accent); flex: none; margin-top: 2px; }
 .privacy b { display: block; margin-bottom: 2px; }
 .privacy p { margin: 0; font-size: 14px; }
+
+/* Settings: backup buttons, delete all, restore sheet */
+.btn-list { display: grid; gap: 8px; }
+.btn-list .pill { justify-content: flex-start; height: 48px; }
+.btn-list .pill.wide { justify-content: center; }
+.restore-btns { margin-top: 14px; }
+#restoreFile, #restoreNow { margin: 0; font-weight: 700; }
+.wipe-box { margin-top: 10px; display: grid; gap: 8px; }
+.wipe-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.pill.danger-solid { background: var(--danger); border-color: var(--danger); color: var(--surface); height: 48px; }

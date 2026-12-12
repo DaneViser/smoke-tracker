@@ -80,7 +80,7 @@ export function normalizeState(raw) {
   const s = isObj(raw) ? Object.assign({}, raw) : {};
   s.v = DATA_VERSION;
 
-  // cravings: [{ id, at, smoke: null | { at, color, reason }, auto }], sorted by time, unique ids
+  // cravings: [{ id, at, smoke: null | { at, color, reason }, auto, edited? }], sorted by time, unique ids
   const seen = new Set();
   s.cravings = (Array.isArray(s.cravings) ? s.cravings : []).filter(c => isObj(c) && time(c.at) !== null).map(c => {
     let id = str(c.id, 40);
@@ -90,7 +90,9 @@ export function normalizeState(raw) {
       // A cigarette whose colour got lost stays a cigarette (yellow) — dropping it would turn it into a false "resisted".
       smoke = Object.assign({}, c.smoke, { at: time(c.smoke.at), color: c.smoke.color === "red" ? "red" : "yellow", reason: str(c.smoke.reason, 200) });
     }
-    return Object.assign({}, c, { id, at: time(c.at), smoke, auto: !!c.auto });
+    const out = Object.assign({}, c, { id, at: time(c.at), smoke, auto: !!c.auto });
+    if (time(c.edited) === null) delete out.edited; else out.edited = time(c.edited); // last edit (for merging backups)
+    return out;
   }).sort((a, b) => a.at - b.at);
 
   // check-ins: { "YYYY-MM-DD": { energy…happiness: 1–10 (missing = skipped), note, at } }
