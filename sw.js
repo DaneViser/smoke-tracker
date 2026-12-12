@@ -14,7 +14,7 @@ const SHELL = [
   "./", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
   "css/tokens.css", "css/base.css", "css/sheets.css", "css/notices.css", "css/today.css", "css/smoke.css", "css/checkin.css", "css/history.css", "css/stats.css", "css/responsive.css",
   "js/version.js", "js/dom.js", "js/icons.js", "js/i18n.js", "js/state.js", "js/dates.js", "js/render.js",
-  "js/events.js", "js/today.js", "js/smoked.js", "js/entry.js", "js/ratings.js", "js/checkin.js", "js/dots.js", "js/history.js", "js/backup.js", "js/files.js", "js/stats.js", "js/charts.js", "js/week.js", "js/settings.js", "js/offline.js", "js/main.js"
+  "js/events.js", "js/today.js", "js/smoked.js", "js/entry.js", "js/ratings.js", "js/checkin.js", "js/dots.js", "js/history.js", "js/backup.js", "js/files.js", "js/stats.js", "js/charts.js", "js/week.js", "js/links.js", "js/settings.js", "js/offline.js", "js/main.js"
 ];
 const INDEX = new URL("./", self.registration.scope).href;
 const INDEX_PATH = new URL(INDEX).pathname;

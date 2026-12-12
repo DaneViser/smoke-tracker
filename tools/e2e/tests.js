@@ -718,6 +718,44 @@ test("week in Serbian with a full week of data fits the phone", async () => {
 });
 
 // =====================================================================================
+// M7: links between ratings and smoking
+// =====================================================================================
+test("links: below 7 rated days it says how many more; with enough it explains, labels and plots", async () => {
+  const mk = n => {
+    const cravings = [], checkins = {};
+    for (let i = 0; i < n; i++) {
+      const at0 = daysAgo(i + 1, 12), k = keyStr(at0), cigs = i % 5;
+      for (let j = 0; j < cigs; j++) cravings.push({ id: k + j, at: at0 + j * MIN, smoke: smoke("yellow", at0 + j * MIN), auto: false });
+      checkins[k] = { stress: 2 + cigs * 2, helped: 5, happiness: 9 - cigs };
+    }
+    return { cravings, checkins };
+  };
+  await boot({ data: mk(5) });
+  app.click(tab("week"));
+  assert(app.visible("lkNeed") && !app.visible("lkBody"), "not enough yet");
+  assertEq(app.text(app.$("lkNeed")), "This needs at least 7 days with a check-in in this period. So far: 5.", "says how many");
+  await boot({ data: mk(10) });
+  app.click(tab("week"));
+  assert(!app.visible("lkNeed") && app.visible("lkBody"), "shown with 10 days");
+  const stress = app.q('.lk-row[data-r="stress"]');
+  assertEq(app.text(stress.querySelector(".lk-str")), "Strong link", "strength label");
+  assert(/higher rating, more cigarettes/.test(app.text(stress.querySelector(".lk-dir"))), "direction in words");
+  assert(/^Rated 7–10: [\d.]+ cigarettes a day on average \(\d+ days?\)/.test(app.text(stress.querySelector(".lk-sent"))), "plain words first: " + app.text(stress.querySelector(".lk-sent")));
+  assertEq(app.text(app.q('.lk-row[data-r="guilt"] .lk-str')), "0 of 7 days", "a rating never given");
+  assert(app.q('.lk-row[data-r="guilt"] .lk-head').disabled, "nothing to open there");
+  app.click(stress.querySelector(".lk-head"));
+  const plot = app.q('.lk-row[data-r="stress"] .lk-plot');
+  assert(plot && plot.querySelectorAll("circle.pt").length === 10, "scatter: one dot per day");
+  plot.querySelector("circle.hit").dispatchEvent(new app.w.MouseEvent("click", { bubbles: true }));
+  assert(/Stress \d+ · \d+ smoked/.test(app.text(plot.querySelector(".tip"))), "dot tooltip");
+  assertEq(app.qa("#lkHelped li").length, 2, "helped vs stress and happiness");
+  assert(/always the same/.test(app.text(app.$("lkHelped"))), "'helped' never changed → says so: " + app.text(app.$("lkHelped")));
+  app.click(app.q('#lkWindow [data-win="0"]'));
+  assert(app.q('#lkWindow [data-win="0"]').classList.contains("on"), "window switch");
+  noSideScroll("(links)");
+});
+
+// =====================================================================================
 // run
 // =====================================================================================
 for (const t of tests) {

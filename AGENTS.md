@@ -75,6 +75,7 @@ milestone at a time and only when the user asks for it.
 | `stats.js` | Pure maths: `mondayOf()`, `weekDays()`, `weekStats()` (totals, per day, per hour, reasons, check-in averages, longest break), `topReasons()`, `delta()`; Spearman + `ratingLink()` / `helpedLink()` / `linkDays()` (M7); `trend()` (M8). |
 | `charts.js` | Hand-made SVG: `stackedColumns()`, `lineChart()`, `scatter()`, `niceScale()`, `attachTips()` (tap / hover tooltips). Follows the dataviz rules in its header. |
 | `week.js` | Week tab: navigator, tiles vs last week, encouragement line, per-day chart + table, time of day, reasons, check-in averages. |
+| `links.js` | "How your day relates to smoking" (Week tab): per rating high/low sentences, strength label (Spearman), scatter on tap, "did cigarettes help" lines, 4 / 8 weeks / all, 7-day minimum. |
 | `settings.js` | Settings sheet: language, theme, "new day starts at", privacy note, version. |
 | `offline.js` | Service worker registration, `navigator.storage.persist()`, new-version check. |
 

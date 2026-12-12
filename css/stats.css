@@ -59,3 +59,24 @@
 .tbl th, .tbl td { text-align: right; padding: 6px 4px; border-bottom: 1px solid var(--line); }
 .tbl th:first-child, .tbl td:first-child { text-align: left; }
 .tbl th { color: var(--muted); font-size: 12px; }
+
+/* "How your day relates to smoking" */
+.seg.small button { min-height: 40px; font-size: 13px; }
+.links .seg { margin: 10px 0 6px; }
+.lk-need { margin: 10px 0 4px; font-weight: 600; }
+.lk-row { border-top: 1px solid var(--line); padding: 10px 0; }
+.lk-head { width: 100%; display: flex; align-items: center; gap: 8px; border: 0; background: none; color: var(--text); font: inherit; padding: 4px 0; min-height: 40px; cursor: pointer; text-align: left; }
+.lk-head:disabled { cursor: default; }
+.lk-name { flex: 1; font-weight: 700; min-width: 0; }
+.lk-str { font-size: 12.5px; font-weight: 700; color: var(--muted); background: var(--surface-2); border-radius: 99px; padding: 3px 10px; white-space: nowrap; }
+.lk-str.s-moderate, .lk-str.s-strong { color: var(--text); }
+.lk-str.s-strong { background: var(--accent-soft); }
+.lk-chev { color: var(--muted); }
+.lk-head[aria-expanded="true"] .lk-chev { transform: rotate(-90deg); }
+.lk-head[aria-expanded="false"] .lk-chev { transform: rotate(90deg); }
+.lk-sent { margin: 2px 0 0; font-size: 13.5px; }
+.lk-dir { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
+.lk-plot { margin-top: 26px; }
+.lk-h { margin-top: 18px; }
+.lk-helped { margin: 0; padding-left: 18px; font-size: 13.5px; display: grid; gap: 6px; }
+.lk-caveat { margin-top: 14px; }

@@ -397,6 +397,38 @@ const Wempty = ST.weekStats("2026-11-02", "2026-12-13");
 eq("week", [Wempty.cravings, Wempty.resistRate, Wempty.perDayAvg, Wempty.longestGap, Wempty.hasData], [0, null, 0, null, false], "empty week");
 eq("week", [ST.delta(5, 3), ST.delta(null, 3), ST.delta(2, null)], [2, null, null], "change vs last week");
 
+// links between ratings and smoking (M7)
+eq("spearman", ST.ranks([10, 20, 20, 30]), [1, 2.5, 2.5, 4], "ties share their average rank");
+eq("spearman", ST.spearman([1, 2, 3, 4, 5], [2, 4, 6, 8, 10]), 1, "same order → 1");
+eq("spearman", ST.spearman([1, 2, 3, 4, 5], [9, 7, 5, 3, 1]), -1, "opposite order → −1");
+eq("spearman", ST.spearman([1, 2, 3, 4, 5], [1, 4, 9, 16, 25]), 1, "monotone but not straight → still 1 (rank-based)");
+const rhoTies = ST.spearman([1, 2, 2, 3], [1, 2, 3, 4]);
+check("spearman", Math.abs(rhoTies - 0.9486832980505138) < 1e-9, "with ties = Pearson of the ranks (0.9487), got " + rhoTies);
+eq("spearman", [ST.spearman([1, 2], [2, 1]), ST.spearman([3, 3, 3, 3], [1, 2, 3, 4])], [null, null], "too few pairs or no variation → null");
+eq("spearman", [0, 0.19, -0.2, 0.39, 0.4, -0.59, 0.6, -1, null].map(ST.strength), ["none", "none", "weak", "weak", "moderate", "moderate", "strong", "strong", null], "strength thresholds by |rho|");
+// 8 days: stress goes up with cigarettes; one day without check-in and one outside the window
+S.replaceState({});
+const cig = (key, n) => { for (let i = 0; i < n; i++) S.state.cravings.push({ id: key + i, at: D.timeOnDay(key, 12, i, 4), smoke: { at: D.timeOnDay(key, 12, i, 4), color: "yellow", reason: "" }, auto: false }); };
+const days8 = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08"];
+const stressV = [2, 3, 4, 5, 7, 8, 9, 10], cigs = [1, 2, 2, 4, 6, 7, 9, 9];
+days8.forEach((k, i) => { cig(k, cigs[i]); S.state.checkins[k] = { stress: stressV[i], helped: 10 - i, happiness: i < 4 ? 3 : 6 }; });
+cig("2026-12-09", 20);                          // no check-in → not used
+S.state.checkins["2026-10-01"] = { stress: 1 }; // outside a 28-day window
+S.state.cravings.sort((a, b) => a.at - b.at);
+const LD = ST.linkDays("2026-12-10", 28);
+eq("links", LD.map(d => d.key), days8, "days with a check-in inside the window");
+eq("links", ST.linkDays("2026-12-10", 0).length, 9, "'all' includes older days");
+eq("links", [LD[0].smoked, LD[7].smoked, LD[0].resist], [1, 9, 0], "cigarettes and resist share per day");
+const SL = ST.ratingLink(LD, "stress");
+eq("links", [SL.n, SL.strength, SL.rho > 0.95], [8, "strong", true], "stress: strong positive link");
+eq("links", [SL.hi, SL.lo], [{ avg: 31 / 4, n: 4 }, { avg: 5 / 3, n: 3 }], "high (7–10) vs low (1–4) day averages (5 is in neither)");
+eq("links", ST.ratingLink(LD.slice(0, 6), "stress").rho, null, "fewer than 7 days → no strength");
+eq("links", ST.ratingLink(LD, "guilt").n, 0, "a rating never given → no points");
+const HL = ST.helpedLink(LD, "stress");
+check("links", HL.n === 8 && HL.rho < -0.95 && HL.strength === "strong", "helped vs stress: strong negative here");
+const HH = ST.helpedLink(LD, "happiness");
+check("links", HH.rho < 0 && HH.strength !== "none", "helped vs happiness computed");
+
 // ---------------------------------------------------------------- summary
 console.log("\n" + (failures ? "✗ " + failures + " problem(s), " : "✓ all good, ") + passes + " checks passed.");
 process.exit(failures ? 1 : 0);
