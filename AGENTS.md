@@ -13,7 +13,8 @@ milestone at a time and only when the user asks for it.
 - **User data lives only in this browser's `localStorage` on the phone.** It is personal health data: never send
   it anywhere, never add analytics, fonts or scripts from other sites (`tools/check.js` fails if you do).
 - Two languages: **English (`en`) and Serbian Latin script (`sr`)**. Never use Cyrillic.
-- Not deployed yet: hosting (GitHub Pages) and the repo name wait for the user's go-ahead. Not pushed anywhere unless the user says so.
+- Live at **https://daneviser.github.io/smoke-tracker/** (repo `DaneViser/smoke-tracker`, branch `main`, GitHub Pages).
+  Every push to `main` goes live for real users within a minute: run both test tools first and bump `APP_VERSION`.
 
 ## Files
 
@@ -29,7 +30,7 @@ milestone at a time and only when the user asks for it.
 | `tools/check.js` | Static checks + unit tests (no browser). |
 | `tools/e2e.js`, `tools/e2e/` | Browser tests in headless Chrome/Edge (`tests.js` = the scenarios). |
 | `tools/chrome.js` | Finds Chrome/Edge for the two tools above. |
-| `.github/workflows/checks.yml` | Runs both test tools on every push (once the repo is on GitHub). |
+| `.github/workflows/checks.yml` | Runs both test tools on every push. |
 | `PLAN.md` | The plan: decisions, data model, screens, stats, backup, milestones. |
 | `THIRD_PARTY_LICENSES.md` | License for the Tabler icons (MIT). List every icon used. |
 
@@ -130,6 +131,16 @@ clamps ratings and settings, and **keeps unknown fields**. Add a unit test in `t
    New icons: copy the `d` paths from Tabler 3.19.0 (`icons/outline/<name>.svg`) into `js/icons.js` and list the
    name in `THIRD_PARTY_LICENSES.md`.
 8. Tone in texts: neutral and kind, never scolding (see PLAN.md §5).
+
+## Deploying
+
+Push `main`; GitHub Pages publishes it. On the owner's Windows PC the GitHub CLI is at
+`C:\Program Files\GitHub CLI\gh.exe` (may not be on PATH). Check the build finished and the tests passed:
+
+```bash
+"/c/Program Files/GitHub CLI/gh.exe" api repos/DaneViser/smoke-tracker/pages/builds/latest --jq .status
+"/c/Program Files/GitHub CLI/gh.exe" run list -R DaneViser/smoke-tracker --limit 3
+```
 
 ## Tests (run before every commit)
 

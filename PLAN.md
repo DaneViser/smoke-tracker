@@ -1,6 +1,6 @@
 # Smoke Tracker — plan
 
-Status: **approved.** Done: M0–M7, and M8 except deploying (repo name and the push wait for your go-ahead).
+Status: **approved.** Done: M0–M8. Live at https://daneviser.github.io/smoke-tracker/ since 12 Dec 2026.
 
 ## 1. The idea (translated from Serbian)
 
