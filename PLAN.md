@@ -22,7 +22,7 @@ Status: **approved.** Done: M0–M7, and M8 except deploying (repo name and the 
 | Platform | Phone web app (PWA): installable on the home screen, works offline, no app store. |
 | Data | **Only on the phone** (browser `localStorage`). Nothing is sent anywhere. Backup = a file you export. |
 | Green | **A craving is green by default.** If you then smoke, that craving turns red or yellow. |
-| Folder | `C:\Users\kobys\Projects\smoke-tracker` |
+| Folder | `smoke-tracker` (next to `gym-tracker`) |
 | Languages | English + Serbian (Latin script, ekavian, informal "ti"), with a switch. |
 
 ## 3. Stack, and why
