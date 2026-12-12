@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="css/sheets.css">
 <link rel="stylesheet" href="css/notices.css">
 <link rel="stylesheet" href="css/today.css">
+<link rel="stylesheet" href="css/smoke.css">
 <link rel="stylesheet" href="css/responsive.css">
 </head>
 <body>
@@ -37,10 +38,17 @@
       <div class="card hero">
         <b id="cravingCount">0</b>
         <span id="cravingLabel"></span>
+        <small id="cravingSplit"></small>
         <small id="lastCraving"></small>
       </div>
       <button class="big-btn want" id="wantBtn" type="button"><i data-icon="flame"></i> <span data-i18n="wantOne"></span></button>
+      <button class="big-btn smoked" id="smokedBtn" type="button"><i data-icon="smoking"></i> <span data-i18n="smokedOne"></span></button>
       <p class="note center" id="wantHint" data-i18n="wantHint"></p>
+      <div class="card" id="dotsCard" hidden>
+        <h3 class="card-h" data-i18n="todayInOrder"></h3>
+        <div class="dots" id="dots"></div>
+        <p class="legend" id="dotsLegend"></p>
+      </div>
     </section>
 
     <section class="tab" id="tabWeek" hidden>
@@ -91,6 +99,73 @@
       <div><b data-i18n="privacyTitle"></b><p data-i18n="privacyText"></p></div>
     </div>
     <p class="note" id="versionLine"></p>
+  </div>
+</div>
+
+<!-- "I smoked" sheet -->
+<div class="modal" id="smokeSheet">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="smokeTitle">
+    <div class="p-top">
+      <h2 id="smokeTitle" data-i18n="smokedOne"></h2>
+      <button class="p-close" id="smokeClose" type="button" data-i18n-aria="close"><i data-icon="x"></i></button>
+    </div>
+    <label class="field">
+      <span data-i18n="reasonLabel"></span>
+      <input class="inp" id="smokeReason" type="text" maxlength="200" autocomplete="off" enterkeyhint="done" data-i18n-ph="reasonPh">
+    </label>
+    <div class="chips" id="reasonChips"></div>
+    <div class="time-row">
+      <label class="field">
+        <span data-i18n="timeLabel"></span>
+        <input class="inp" id="smokeTime" type="time">
+      </label>
+      <label class="link-line" id="smokeLinkLine">
+        <input type="checkbox" id="smokeLink" checked>
+        <span id="smokeLinkText"></span>
+      </label>
+      <p class="note" id="smokeNoLink"></p>
+    </div>
+    <div class="color-btns">
+      <button class="color-btn red" id="smokeRed" type="button"><i data-icon="exclamation-mark"></i><b data-i18n="red"></b><small data-i18n="redSub"></small></button>
+      <button class="color-btn yellow" id="smokeYellow" type="button"><i data-icon="minus"></i><b data-i18n="yellow"></b><small data-i18n="yellowSub"></small></button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit one entry (tap a dot) -->
+<div class="modal" id="entrySheet">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="entryTitle">
+    <div class="p-top">
+      <h2 id="entryTitle"></h2>
+      <button class="p-close" id="entryClose" type="button" data-i18n-aria="close"><i data-icon="x"></i></button>
+    </div>
+    <div class="field">
+      <span data-i18n="outcome"></span>
+      <div class="seg outcome" id="entryOutcome">
+        <button type="button" data-outcome="green"><i data-icon="check"></i> <span data-i18n="resisted"></span></button>
+        <button type="button" data-outcome="yellow"><i data-icon="minus"></i> <span data-i18n="yellow"></span></button>
+        <button type="button" data-outcome="red"><i data-icon="exclamation-mark"></i> <span data-i18n="red"></span></button>
+      </div>
+    </div>
+    <div class="time-pair">
+      <label class="field" id="entryAtField">
+        <span id="entryAtLabel"></span>
+        <input class="inp" id="entryAt" type="time">
+      </label>
+      <label class="field" id="entrySmokeAtField">
+        <span data-i18n="smokeTime"></span>
+        <input class="inp" id="entrySmokeAt" type="time">
+      </label>
+    </div>
+    <label class="field" id="entryReasonField">
+      <span data-i18n="reasonLabel"></span>
+      <input class="inp" id="entryReason" type="text" maxlength="200" autocomplete="off" enterkeyhint="done" data-i18n-ph="reasonPh">
+    </label>
+    <p class="note" id="entryAuto" data-i18n="autoNote"></p>
+    <div class="sheet-actions">
+      <button class="pill danger" id="entryDelete" type="button"><i data-icon="trash"></i> <span data-i18n="delete"></span></button>
+      <button class="pill primary" id="entrySave" type="button"><i data-icon="check"></i> <span data-i18n="save"></span></button>
+    </div>
   </div>
 </div>
 

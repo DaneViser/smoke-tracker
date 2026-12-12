@@ -245,6 +245,82 @@ eq("cravings", E.cravingsOn("2026-12-11").length, 2, "with day start 00:00 it mo
 check("cravings", E.removeCraving(c2.id) && !E.removeCraving(c2.id) && S.state.cravings.length === 2, "remove once; removing again does nothing");
 eq("cravings", E.todayKey(at(2026, 12, 11, 0, 30)), "2026-12-11", "todayKey follows the setting");
 
+// time helpers for the time fields
+const D = mod.dates;
+eq("times", [D.parseTime("14:32"), D.parseTime("7:05"), D.parseTime("24:00"), D.parseTime("12:60"), D.parseTime(""), D.parseTime("ab")], [[14, 32], [7, 5], null, null, null, null], "parseTime");
+eq("times", D.inputTime(at(2026, 12, 11, 7, 5)), "07:05", "inputTime is HH:MM");
+eq("times", D.timeOnDay("2026-12-11", 14, 30, 4), at(2026, 12, 11, 14, 30), "afternoon → that date");
+eq("times", D.timeOnDay("2026-12-11", 1, 30, 4), at(2026, 12, 12, 1, 30), "01:30 of 'Friday' (day start 04:00) → Saturday 01:30");
+eq("times", D.timeOnDay("2026-12-31", 2, 0, 4), at(2027, 1, 1, 2, 0), "over New Year");
+eq("times", D.timeOnDay("2026-12-11", 1, 30, 0), at(2026, 12, 11, 1, 30), "day start 00:00 → same date");
+eq("times", D.nearestTime(at(2026, 12, 11, 23, 50), 0, 10), at(2026, 12, 12, 0, 10), "nearest 00:10 after 23:50 is the next day");
+eq("times", D.nearestTime(at(2026, 12, 11, 3, 50), 4, 10), at(2026, 12, 11, 4, 10), "nearest 04:10 to 03:50 is the same night");
+eq("times", D.nearestTime(at(2026, 12, 11, 14, 30), 14, 0), at(2026, 12, 11, 14, 0), "half an hour earlier stays the same day");
+
+// the linking rule (PLAN.md §4): newest open craving within linkMinutes, else an auto craving
+S.replaceState({});
+const M = 60 * 1000, base = at(2026, 12, 11, 14);
+let k1 = E.addCraving(base), r = E.addSmoke({ at: base + 10 * M, color: "red", reason: "  boss  " });
+check("link", r.linked && r.craving.id === k1.id && S.state.cravings.length === 1, "craving then smoke → one entry, linked");
+eq("link", k1.smoke, { at: base + 10 * M, color: "red", reason: "boss" }, "cigarette stored on the craving, reason trimmed");
+r = E.addSmoke({ at: base + 15 * M, color: "yellow" });
+check("link", !r.linked && r.craving.auto === true && r.craving.at === base + 15 * M && S.state.cravings.length === 2, "a craving takes only one cigarette: the next one is auto");
+S.replaceState({});
+k1 = E.addCraving(base);
+r = E.addSmoke({ at: base + 61 * M, color: "yellow" });
+check("link", !r.linked && k1.smoke === null, "craving older than 60 min stays green; cigarette gets its own craving");
+S.replaceState({});
+k1 = E.addCraving(base);
+r = E.addSmoke({ at: base + 60 * M, color: "yellow" });
+check("link", r.linked, "exactly 60 min still links");
+S.replaceState({});
+k1 = E.addCraving(base); const k2 = E.addCraving(base + 5 * M);
+r = E.addSmoke({ at: base + 20 * M, color: "red" });
+check("link", r.craving.id === k2.id && k1.smoke === null, "several open → the newest one");
+r = E.addSmoke({ at: base + 25 * M, color: "red" });
+check("link", r.craving.id === k1.id, "the next cigarette takes the older open craving");
+S.replaceState({});
+k1 = E.addCraving(base + 30 * M);
+r = E.addSmoke({ at: base + 20 * M, color: "yellow" });
+check("link", !r.linked && k1.smoke === null, "a craving tapped after the cigarette's time is not linked");
+S.replaceState({});
+k1 = E.addCraving(base);
+r = E.addSmoke({ at: base + 5 * M, color: "yellow", link: false });
+check("link", !r.linked && k1.smoke === null && S.state.cravings.length === 2, "'don't link' → its own craving");
+S.state.settings.linkMinutes = 10;
+check("link", E.openCravingFor(base + 11 * M) === null && E.openCravingFor(base + 9 * M) === k1, "follows the link window setting");
+check("link", E.isOpen(k1, base + 9 * M) && !E.isOpen(k1, base + 10 * M), "open (outlined) only inside the window");
+S.state.settings.linkMinutes = 60;
+// undo
+S.replaceState({});
+k1 = E.addCraving(base);
+r = E.addSmoke({ at: base + M, color: "red" });
+check("link", E.undoSmoke(r) && k1.smoke === null && S.state.cravings.length === 1, "undo of a linked cigarette → craving green again");
+r = E.addSmoke({ at: base + 2 * M, color: "red", link: false });
+check("link", E.undoSmoke(r) && S.state.cravings.length === 1, "undo of an auto cigarette removes its craving");
+// tally
+S.replaceState({ cravings: [{ id: "1", at: 1, smoke: null }, { id: "2", at: 2, smoke: { at: 2, color: "red" } }, { id: "3", at: 3, smoke: { at: 3, color: "yellow" } }, { id: "4", at: 4, smoke: { at: 4, color: "red" } }] });
+eq("tally", E.tally(S.state.cravings), { cravings: 4, smoked: 3, red: 2, yellow: 1, green: 1 }, "cravings = red + yellow + green");
+// edit
+S.replaceState({});
+k1 = E.addCraving(base);
+E.updateCraving(k1.id, { smoke: { at: base + 5 * M, color: "yellow", reason: "coffee" } });
+eq("edit", [k1.smoke.color, k1.smoke.reason, k1.at], ["yellow", "coffee", base], "a green craving can be marked as smoked");
+E.updateCraving(k1.id, { smoke: { at: base - 5 * M, color: "red", reason: "x" } });
+eq("edit", [k1.at, k1.smoke.at, k1.smoke.color], [base - 5 * M, base - 5 * M, "red"], "cigarette before its craving → craving moves back");
+E.updateCraving(k1.id, { smoke: null });
+check("edit", k1.smoke === null, "'resisted after all'");
+const k3 = E.addCraving(base + 90 * M);
+E.updateCraving(k3.id, { at: base - 90 * M });
+eq("edit", S.state.cravings.map(c => c.id), [k3.id, k1.id], "re-sorted after a time change");
+const gone = E.findCraving(k3.id);
+check("edit", E.removeCraving(k3.id) && E.restoreCraving(gone) && !E.restoreCraving(gone) && S.state.cravings.length === 2, "delete and restore (once)");
+// reason chips
+S.replaceState({ cravings: [
+  ["coffee", 1], ["Coffee ", 2], ["stress", 3], ["boss", 4], ["", 5], ["after  lunch", 6], ["a", 7], ["b", 8], ["c", 9], ["stress", 10]
+].map(([reason, i]) => ({ id: "r" + i, at: base + i * M, smoke: { at: base + i * M, color: "yellow", reason } })) });
+eq("reasons", E.recentReasons(), ["stress", "Coffee", "c", "b", "a", "after lunch"], "most used first (ignoring case and spaces), then most recent; empty skipped; 6 max");
+
 // ---------------------------------------------------------------- summary
 console.log("\n" + (failures ? "✗ " + failures + " problem(s), " : "✓ all good, ") + passes + " checks passed.");
 process.exit(failures ? 1 : 0);

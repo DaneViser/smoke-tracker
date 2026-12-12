@@ -20,3 +20,25 @@ export const fmtDayLong = d => new Intl.DateTimeFormat(locale(), { weekday: "lon
 export const fmtTime = ms => new Intl.DateTimeFormat(locale(), { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ms));
 // Noon of a day key, for showing that day's date (noon is safe from summer/winter time changes).
 export const dateOfKey = key => { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d, 12); };
+
+// "14:32" for an <input type="time"> (always 24-hour HH:MM, whatever the language).
+export const inputTime = ms => { const d = new Date(ms); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+// "HH:MM" → [h, m], or null if it isn't a valid time.
+export function parseTime(s) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(s || "").trim());
+  if (!m || +m[1] > 23 || +m[2] > 59) return null;
+  return [+m[1], +m[2]];
+}
+// The moment with clock time h:m that belongs to day `key`: before `startHour` that is the next calendar
+// date (a 01:30 on "Friday" is Saturday 01:30 when the day starts at 04:00).
+export function timeOnDay(key, h, m, startHour) {
+  const d = dateOfKey(key);
+  if (h < (startHour || 0)) d.setDate(d.getDate() + 1);
+  d.setHours(h, m, 0, 0);
+  return d.getTime();
+}
+// The moment with clock time h:m closest to `ref` (the day before, the same day or the day after).
+export function nearestTime(ref, h, m) {
+  const out = [-1, 0, 1].map(k => { const d = new Date(ref); d.setDate(d.getDate() + k); d.setHours(h, m, 0, 0); return d.getTime(); });
+  return out.reduce((a, b) => (Math.abs(b - ref) < Math.abs(a - ref) ? b : a));
+}

@@ -228,6 +228,165 @@ test("when the phone refuses to save, it says so instead of 'counted'", async ()
 });
 
 // =====================================================================================
+// M2: "I smoked", linking, dots, edit
+// =====================================================================================
+const MIN = 60 * 1000;
+const hhmm = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+const setInput = (el, v, type = "input") => { el.value = v; el.dispatchEvent(new app.w.Event(type, { bubbles: true })); };
+const smoke = (color, at, reason = "") => ({ at, color, reason });
+// Near the day-start hour "a few minutes ago" can belong to the day before; those checks are skipped then.
+const nearDayStart = () => { const d = new Date(); return d.getHours() === 4 && d.getMinutes() < 40; };
+
+test("craving, then 'I smoked' Red: one red entry, linked, and Undo makes it green again", async () => {
+  await boot();
+  app.click(app.$("wantBtn"));
+  app.click(app.$("smokedBtn"));
+  assert(app.shown("smokeSheet"), "sheet open");
+  assert(app.visible("smokeLinkLine") && app.$("smokeLink").checked, "offers to link");
+  assert(/^Counts for your craving at \d\d:\d\d$/.test(app.text(app.$("smokeLinkText"))), "link text: " + app.text(app.$("smokeLinkText")));
+  assertEq(app.$("smokeTime").value, hhmm(Date.now()), "time defaults to now");
+  assert(!app.visible("reasonChips"), "no chips before any reason was written");
+  app.$("smokeReason").value = "fight with landlord";
+  app.click(app.$("smokeRed"));
+  assert(!app.shown("smokeSheet"), "sheet closes on Red");
+  assertEq(app.count(), "1", "still one craving");
+  assertEq(app.text(app.$("cravingSplit")), "1 smoked (1 red) · 0 resisted", "split line");
+  const s = app.stored();
+  assertEq(s.cravings.length, 1, "one entry");
+  assertEq([s.cravings[0].smoke.color, s.cravings[0].smoke.reason, s.cravings[0].auto], ["red", "fight with landlord", false], "saved on the craving");
+  assert(/Craving at \d\d:\d\d → smoked/.test(app.text(app.$("toast"))), "toast says which craving");
+  assert(app.q("#dots .dot.red svg") && app.qa("#dots .dot").length === 1, "a red dot with its icon");
+  assert(/fight with landlord/.test(app.q("#dots .dot").getAttribute("aria-label")), "dot label has the reason");
+  assert(/serious/.test(app.text(app.$("dotsLegend"))), "legend explains the mark");
+  app.click(app.q(".toast-undo"));
+  const after = app.stored();
+  assert(after.cravings.length === 1 && after.cravings[0].smoke === null, "undo: craving green again");
+  assert(app.q("#dots .dot.open"), "back to an open (outlined) craving");
+  assert(/still open/.test(app.text(app.$("dotsLegend"))), "legend: still open");
+});
+
+test("'I smoked' with no craving tap counts both; a craving older than 60 min stays green", async () => {
+  const old = Date.now() - 90 * MIN;
+  await boot({ data: { cravings: [{ id: "old", at: old, smoke: null, auto: false }] } });
+  if (keyOf(old, 4) === keyOf(Date.now(), 4)) assert(app.q('#dots .dot.green[data-id="old"]'), "old craving is solid green");
+  app.click(app.$("smokedBtn"));
+  assert(!app.visible("smokeLinkLine") && app.visible("smokeNoLink"), "nothing to link to");
+  assert(/also counts as one/.test(app.text(app.$("smokeNoLink"))), "explains it counts as a craving too");
+  app.click(app.$("smokeYellow"));
+  const s = app.stored();
+  assertEq(s.cravings.length, 2, "a new craving was added");
+  const neu = s.cravings.find(c => c.id !== "old");
+  assert(neu.auto === true && neu.smoke.color === "yellow" && neu.smoke.at === neu.at, "auto craving, yellow, same time");
+  assertEq(s.cravings.find(c => c.id === "old").smoke, null, "old craving untouched");
+  assert(/Cigarette counted/.test(app.text(app.$("toast"))), "toast");
+  app.click(app.q(".toast-undo"));
+  assertEq(app.stored().cravings.length, 1, "undo removes the auto craving");
+});
+
+test("reason chips: most used first, one tap fills the reason", async () => {
+  const t0 = Date.now() - 3 * 24 * 60 * MIN;
+  const cravings = ["coffee", "Coffee", "stress", "after lunch", "coffee"].map((r, i) => ({ id: "p" + i, at: t0 + i * MIN, smoke: smoke("yellow", t0 + i * MIN, r) }));
+  await boot({ data: { cravings } });
+  app.click(app.$("smokedBtn"));
+  assertEq(app.qa("#reasonChips .chip").map(b => b.textContent), ["coffee", "after lunch", "stress"], "chips");
+  app.click(app.qa("#reasonChips .chip")[1]);
+  assertEq(app.$("smokeReason").value, "after lunch", "filled");
+  app.click(app.$("smokeYellow"));
+  assertEq(app.stored().cravings.pop().smoke.reason, "after lunch", "saved with the reason");
+  app.click(app.$("smokedBtn"));
+  assertEq(app.$("smokeReason").value, "", "the sheet starts empty next time");
+  app.$("smokeReason").value = "<b>x</b>";
+  app.click(app.$("smokeRed"));
+  app.click(app.$("smokedBtn"));
+  assert(app.qa("#reasonChips .chip").some(b => b.textContent === "<b>x</b>") && !app.q("#reasonChips b"), "typed text is shown as text, never as HTML");
+});
+
+test("earlier time, 'don't link', and a time in the future", async () => {
+  if (nearDayStart()) return;
+  const k = Date.now() - 30 * MIN;
+  await boot({ data: { cravings: [{ id: "k", at: k, smoke: null, auto: false }] } });
+  app.click(app.$("smokedBtn"));
+  assert(app.visible("smokeLinkLine"), "links to the craving from 30 min ago");
+  setInput(app.$("smokeTime"), hhmm(k - 10 * MIN));
+  assert(!app.visible("smokeLinkLine"), "a cigarette before the craving can't link to it");
+  setInput(app.$("smokeTime"), hhmm(k + 5 * MIN));
+  assert(app.visible("smokeLinkLine"), "5 min after the craving links again");
+  app.$("smokeLink").checked = false;
+  app.click(app.$("smokeYellow"));
+  let s = app.stored();
+  assertEq(s.cravings.length, 2, "don't link → its own craving");
+  assert(s.cravings.find(c => c.id === "k").smoke === null, "craving stays green");
+  const a = s.cravings.find(c => c.auto);
+  assertEq(hhmm(a.smoke.at), hhmm(k + 5 * MIN), "logged at the typed time");
+  if (new Date().getHours() < 23) {
+    app.click(app.$("smokedBtn"));
+    setInput(app.$("smokeTime"), hhmm(Date.now() + 30 * MIN));
+    app.click(app.$("smokeRed"));
+    assert(app.shown("smokeSheet") && /hasn't come yet/.test(app.text(app.$("toast"))), "future time refused, sheet stays open");
+    assertEq(app.stored().cravings.length, 2, "nothing saved");
+  }
+});
+
+test("tap a dot to edit: colour, reason, time, 'resisted after all', and delete with Undo", async () => {
+  if (nearDayStart()) return;
+  const k = Date.now() - 40 * MIN;
+  await boot({ data: { cravings: [{ id: "k", at: k, smoke: smoke("yellow", k + 5 * MIN, "coffee"), auto: false }] } });
+  app.click(app.q('#dots .dot[data-id="k"]'));
+  assert(app.shown("entrySheet"), "edit sheet open");
+  assertEq(app.text(app.$("entryTitle")), "Craving at " + hhmm(k), "title");
+  assert(app.q('#entryOutcome [data-outcome="yellow"]').classList.contains("on"), "yellow marked");
+  assertEq([app.$("entryAt").value, app.$("entrySmokeAt").value, app.$("entryReason").value], [hhmm(k), hhmm(k + 5 * MIN), "coffee"], "fields filled");
+  assert(app.visible("entrySmokeAtField") && app.visible("entryReasonField") && !app.visible("entryAuto"), "cigarette fields shown");
+  app.click(app.q('#entryOutcome [data-outcome="red"]'));
+  app.$("entryReason").value = "bad news";
+  setInput(app.$("entrySmokeAt"), hhmm(k + 15 * MIN), "change");
+  app.click(app.$("entrySave"));
+  assert(!app.shown("entrySheet") && /Saved/.test(app.text(app.$("toast"))), "saved");
+  let c = app.stored().cravings[0];
+  assertEq([c.at, c.smoke.color, c.smoke.reason, hhmm(c.smoke.at)], [k, "red", "bad news", hhmm(k + 15 * MIN)], "changes stored, craving time kept exactly");
+  app.click(app.q('#dots .dot[data-id="k"]'));
+  app.click(app.q('#entryOutcome [data-outcome="green"]'));
+  assert(!app.visible("entrySmokeAtField") && !app.visible("entryReasonField"), "resisted: no cigarette fields");
+  app.click(app.$("entrySave"));
+  assertEq(app.stored().cravings[0].smoke, null, "resisted after all");
+  assertEq(app.text(app.$("cravingSplit")), "0 smoked · 1 resisted", "split updated");
+  app.click(app.q('#dots .dot[data-id="k"]'));
+  setInput(app.$("entryAt"), hhmm(Date.now() + 30 * MIN), "change");
+  app.click(app.$("entrySave"));
+  assert(app.shown("entrySheet") && /hasn't come yet/.test(app.text(app.$("toast"))), "future time refused");
+  app.click(app.$("entryDelete"));
+  assert(!app.shown("entrySheet") && app.stored().cravings.length === 0 && app.count() === "0", "deleted");
+  assert(/Deleted/.test(app.text(app.$("toast"))), "toast");
+  app.click(app.q(".toast-undo"));
+  assertEq(app.stored().cravings.map(x => [x.id, x.at]), [["k", k]], "undo brings it back unchanged");
+});
+
+test("an entry logged with 'I smoked' alone has one time field", async () => {
+  if (nearDayStart()) return;
+  const a = Date.now() - 20 * MIN;
+  await boot({ data: { cravings: [{ id: "a", at: a, smoke: smoke("red", a, ""), auto: true }] } });
+  app.click(app.q('#dots .dot[data-id="a"]'));
+  assert(app.visible("entryAuto") && !app.visible("entrySmokeAtField"), "one time field + note");
+  assertEq(app.text(app.$("entryAtLabel")), "Time", "label");
+  setInput(app.$("entryAt"), hhmm(a - 10 * MIN), "change");
+  app.click(app.$("entrySave"));
+  const c = app.stored().cravings[0];
+  assert(hhmm(c.at) === hhmm(a - 10 * MIN) && c.smoke.at === c.at, "both times moved together");
+});
+
+test("Serbian: split line plurals and the sheet", async () => {
+  const t0 = Date.now() - 2 * MIN;
+  const cravings = [smoke("red", t0), smoke("red", t0), smoke("yellow", t0), null, null, null, null, null]
+    .map((s, i) => ({ id: "s" + i, at: t0 - i * 1000, smoke: s && Object.assign({}, s, { at: t0 - i * 1000 }), auto: false }));
+  if (keyOf(t0 - 8000, 4) !== keyOf(Date.now(), 4)) return;
+  await boot({ lang: "sr", data: { cravings } });
+  assertEq(app.text(app.$("cravingSplit")), "3 popušene (2 crvene, 1 žuta) · 5 odbijenih", "Serbian split");
+  app.click(app.$("smokedBtn"));
+  assertEq(app.text(app.q("#smokeRed b")) + "/" + app.text(app.q("#smokeYellow b")), "Crvena/Žuta", "Serbian buttons");
+  noSideScroll("(smoke sheet)");
+});
+
+// =====================================================================================
 // run
 // =====================================================================================
 for (const t of tests) {

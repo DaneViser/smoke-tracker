@@ -1,0 +1,57 @@
+/* "I smoked": the button on Today, today's dots + legend, the "I smoked" sheet (reason chips, time,
+   link line, Red / Yellow buttons) and the edit-entry sheet (outcome switch, times, actions). */
+
+.big-btn.smoked { background: var(--surface); color: var(--text); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.big-btn.smoked svg { color: var(--muted); }
+
+.card-h { margin: 0 0 10px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+
+/* dots: a round mark (colour + its own icon) with the time underneath; the whole button is the tap target */
+.dots { display: flex; flex-wrap: wrap; gap: 4px 2px; }
+.dot { width: 48px; min-height: 64px; padding: 4px 0 2px; border: 0; background: none; color: var(--muted); cursor: pointer; font: inherit; display: flex; flex-direction: column; align-items: center; gap: 3px; border-radius: 12px; }
+.dot:active { background: var(--surface-2); }
+.dot .tm { font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.d { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; flex: none; border: 2px solid transparent; }
+.d svg { width: 20px; height: 20px; stroke-width: 2.6; }
+.d.red, .dot.red .d { background: var(--red); color: var(--on-red); }
+.d.yellow, .dot.yellow .d { background: var(--yellow); color: var(--on-yellow); }
+.d.green, .dot.green .d { background: var(--green); color: var(--on-green); }
+.d.open, .dot.open .d { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+.legend { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 13px; }
+.legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.legend .d { width: 20px; height: 20px; border-width: 1.5px; }
+.legend .d svg { width: 12px; height: 12px; stroke-width: 3; }
+
+/* "I smoked" sheet */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: -6px 0 16px; }
+.chip { min-height: 40px; max-width: 100%; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip:active { border-color: var(--accent); }
+.time-row { display: grid; grid-template-columns: 148px 1fr; gap: 6px 14px; align-items: end; margin-bottom: 18px; }
+.time-row .field { margin: 0; }
+.link-line { display: flex; align-items: center; gap: 10px; min-height: 48px; font-size: 14px; cursor: pointer; }
+.link-line input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; margin: 0; }
+.time-row .note { align-self: center; }
+.color-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.color-btn {
+  min-height: 96px; border-radius: 18px; border: 2px solid; background: var(--surface); color: var(--text); cursor: pointer;
+  font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 10px 8px;
+}
+.color-btn:active { transform: scale(.98); }
+.color-btn [data-icon] { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 4px; }
+.color-btn [data-icon] svg { width: 20px; height: 20px; stroke-width: 2.6; }
+.color-btn b { font-size: 18px; }
+.color-btn small { color: var(--muted); font-size: 13px; font-weight: 600; }
+.color-btn.red { border-color: var(--red); background: var(--red-soft); }
+.color-btn.red [data-icon] { background: var(--red); color: var(--on-red); }
+.color-btn.yellow { border-color: var(--yellow); background: var(--yellow-soft); }
+.color-btn.yellow [data-icon] { background: var(--yellow); color: var(--on-yellow); }
+
+/* edit-entry sheet */
+.seg.outcome button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 8px; }
+.seg.outcome button[data-outcome="green"].on { background: var(--green); color: var(--on-green); }
+.seg.outcome button[data-outcome="yellow"].on { background: var(--yellow); color: var(--on-yellow); }
+.seg.outcome button[data-outcome="red"].on { background: var(--red); color: var(--on-red); }
+.time-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+#entryAuto { margin: -4px 0 16px; }
+.sheet-actions { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; }
+.sheet-actions .pill { min-width: 120px; justify-content: center; }

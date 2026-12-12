@@ -37,11 +37,12 @@ milestone at a time and only when the user asks for it.
 
 | File | What's in it |
 |---|---|
-| `tokens.css` | Colour variables. Dark mode is defined **twice** (media query + `[data-theme="dark"]`); change both. `--red`, `--yellow`, `--green` are only for craving outcomes. |
-| `base.css` | Body, layout, header, `.icon-btn`, `.pill`, `.seg`, `.field`, `.card`, `.empty`, bottom tab bar, icon sizes. |
+| `tokens.css` | Colour variables. Dark mode is defined **twice** (media query + `[data-theme="dark"]`); change both. `--red`, `--yellow`, `--green` (+ `-soft`, `--on-…` for icons on them) are only for craving outcomes. |
+| `base.css` | Body, layout, header, `.icon-btn`, `.pill`, `.seg`, `.field`, `.inp`, `.card`, `.empty`, bottom tab bar, icon sizes. `[hidden]` always hides. |
 | `sheets.css` | Bottom sheets (`.modal`, `.sheet`, `.p-top`, `.p-close`), privacy box. |
 | `notices.css` | "New version" bar, toast (with optional Undo button). |
 | `today.css` | Today screen: counter, big "I want one" button. |
+| `smoke.css` | "I smoked" button, today's dots + legend, the "I smoked" sheet (chips, time, Red / Yellow), the edit-entry sheet. |
 | `responsive.css` | Phone overrides (`max-width: 420px`). **Must stay the last stylesheet.** |
 
 ### JS (ES modules)
@@ -56,10 +57,12 @@ milestone at a time and only when the user asks for it.
 | `icons.js` | `ICONS` (Tabler, MIT), `icon(name, cls)` → `<svg>`, `applyIcons()` fills `<i data-icon="name">`. |
 | `i18n.js` | `I18N` — **all UI text**, `en` then `sr`; `pluralIndex()` (Serbian plurals). |
 | `state.js` | **`state`** (saved data), `normalizeState()` (repairs old/broken data), `replaceState()`, `loadState()`, `save()` + `lastSaveOk` + `onSaveFailed()`, `RATINGS`, `uid()`, `lang`, `t()`, `tn()` (plural text), `esc()`, theme. |
-| `dates.js` | `dayKey(ms, startHour)` (the day an entry counts for), `ymd()`, `dateOfKey()`, date/time formatting. |
-| `events.js` | Cravings: `addCraving()`, `removeCraving()`, `cravingsOn(dayKey)`, `dayOf()`, `todayKey()`. Changes `state` and saves. |
+| `dates.js` | `dayKey(ms, startHour)` (the day an entry counts for), `ymd()`, `dateOfKey()`, date/time formatting, time-field helpers (`inputTime`, `parseTime`, `timeOnDay`, `nearestTime`). |
+| `events.js` | Cravings and cigarettes: `addCraving()`, `addSmoke()` + **the linking rule** (`openCravingFor()`), `undoSmoke()`, `updateCraving()`, `removeCraving()` / `restoreCraving()`, `isOpen()`, `tally()`, `recentReasons()`, `cravingsOn(dayKey)`, `dayOf()`, `todayKey()`. Changes `state` and saves; no page access. |
 | `render.js` | `applyStatic()`, `render()`, tabs (`showTab`, `TABS`), `openSheet`/`closeSheet`, `toast(text, icon, onUndo)`, `buzz()`. |
-| `today.js` | Today screen: counter, last craving time, "I want one" + Undo, redraw at the new day. |
+| `today.js` | Today screen: counter + red/yellow/green split, last craving time, "I want one" + Undo, today's dots (tap → `entry.js`), redraw every minute. |
+| `smoked.js` | "I smoked" sheet: reason + chips, time, link line, Red / Yellow save buttons, Undo. |
+| `entry.js` | Edit-entry sheet (tap a dot): outcome, times, reason, Save, Delete + Undo. |
 | `settings.js` | Settings sheet: language, theme, "new day starts at", privacy note, version. |
 | `offline.js` | Service worker registration, `navigator.storage.persist()`, new-version check. |
 
@@ -82,7 +85,7 @@ state = {
   v: 1,
   cravings: [                      // every urge, sorted by time; green = smoke is null
     { id: "mj3k2a9x1f", at: 1765459200000, smoke: null, auto: false }
-    // smoke: { at, color: "red" | "yellow", reason }   (M2); auto: true = logged via "I smoked" with no craving tap
+    // smoke: { at, color: "red" | "yellow", reason }; auto: true = logged via "I smoked" with no craving tap (then at === smoke.at)
   ],
   checkins: { "2026-12-11": { energy: 6, stress: 8, /* … 1–10, missing = skipped */ note: "", at: 0 } },  // M3
   settings: { dayStartsAt: 4, linkMinutes: 60, dailyGoal: null },
