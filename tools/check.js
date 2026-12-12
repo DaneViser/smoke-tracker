@@ -321,6 +321,20 @@ S.replaceState({ cravings: [
 ].map(([reason, i]) => ({ id: "r" + i, at: base + i * M, smoke: { at: base + i * M, color: "yellow", reason } })) });
 eq("reasons", E.recentReasons(), ["stress", "Coffee", "c", "b", "a", "after lunch"], "most used first (ignoring case and spaces), then most recent; empty skipped; 6 max");
 
+// check-ins (M3)
+const RT = mod.ratings;
+eq("checkin", [RT.ratingTone("energy", 8), RT.ratingTone("energy", 3), RT.ratingTone("stress", 8), RT.ratingTone("stress", 2), RT.ratingTone("food", 10), RT.ratingTone("happiness", 5)],
+  ["good", "bad", "bad", "good", "", ""], "colour follows the direction (stress: higher = worse; food: neither)");
+check("checkin", S.RATINGS.every(r => r in RT.RATING_DIR), "every rating has a direction");
+S.replaceState({ checkins: { "2026-12-10": { energy: 3, future: 1 } } });
+const ci = RT.saveCheckin("2026-12-10", { energy: 7, stress: 11, guilt: 2.5, happiness: 9 }, "  ok  ", 5);
+eq("checkin", [ci.energy, ci.future, ci.happiness, ci.note, ci.at, "stress" in ci, "guilt" in ci], [7, 1, 9, "ok", 5, false, false], "saves valid values only, keeps unknown fields, trims the note");
+RT.saveCheckin("2026-12-10", {}, "");
+check("checkin", !("2026-12-10" in S.state.checkins), "nothing rated and no note → removed");
+RT.saveCheckin("2026-12-09", {}, "just a note");
+eq("checkin", RT.ratedCount(RT.getCheckin("2026-12-09")), 0, "a note alone is kept");
+eq("dates", [D.shiftKey("2026-12-31", 1), D.shiftKey("2026-03-01", -1), D.shiftKey("2026-10-25", 1)], ["2027-01-01", "2026-02-28", "2026-10-26"], "shiftKey over month/year ends and time changes");
+
 // ---------------------------------------------------------------- summary
 console.log("\n" + (failures ? "✗ " + failures + " problem(s), " : "✓ all good, ") + passes + " checks passed.");
 process.exit(failures ? 1 : 0);

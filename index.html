@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="css/notices.css">
 <link rel="stylesheet" href="css/today.css">
 <link rel="stylesheet" href="css/smoke.css">
+<link rel="stylesheet" href="css/checkin.css">
 <link rel="stylesheet" href="css/responsive.css">
 </head>
 <body>
@@ -48,6 +49,13 @@
         <h3 class="card-h" data-i18n="todayInOrder"></h3>
         <div class="dots" id="dots"></div>
         <p class="legend" id="dotsLegend"></p>
+      </div>
+      <div class="card ci-card" id="ciCard" hidden>
+        <h3 class="card-h" id="ciCardTitle"></h3>
+        <p class="note" id="ciCardText"></p>
+        <div class="ci-grid" id="ciGrid"></div>
+        <button class="pill" id="ciOpen" type="button"><i data-icon="calendar-check"></i> <span id="ciOpenText"></span></button>
+        <button class="linkbtn" id="ciYesterday" type="button" hidden></button>
       </div>
     </section>
 
@@ -129,6 +137,23 @@
       <button class="color-btn red" id="smokeRed" type="button"><i data-icon="exclamation-mark"></i><b data-i18n="red"></b><small data-i18n="redSub"></small></button>
       <button class="color-btn yellow" id="smokeYellow" type="button"><i data-icon="minus"></i><b data-i18n="yellow"></b><small data-i18n="yellowSub"></small></button>
     </div>
+  </div>
+</div>
+
+<!-- Daily check-in -->
+<div class="modal" id="checkinSheet">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ciTitle">
+    <div class="p-top">
+      <div><h2 id="ciTitle" data-i18n="checkinTitle"></h2><p class="sub" id="ciDate"></p></div>
+      <button class="p-close" id="ciClose" type="button" data-i18n-aria="close"><i data-icon="x"></i></button>
+    </div>
+    <p class="note" data-i18n="checkinTapClear"></p>
+    <div id="ciRows"></div>
+    <label class="field">
+      <span data-i18n="noteLabel"></span>
+      <textarea class="inp area" id="ciNote" maxlength="1000" rows="3" data-i18n-ph="notePh"></textarea>
+    </label>
+    <button class="pill primary wide" id="ciSave" type="button"><i data-icon="check"></i> <span data-i18n="save"></span></button>
   </div>
 </div>
 

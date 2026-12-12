@@ -3,7 +3,7 @@
 ## Tabler Icons
 
 Source: https://tabler.io/icons (npm package `@tabler/icons` 3.19.0).
-Used in `js/icons.js` (`ICONS`): alert-triangle, chart-bar, check, clock, exclamation-mark, flame, history, home, lock, minus, refresh, settings, smoking, trash, x.
+Used in `js/icons.js` (`ICONS`): alert-triangle, arrow-down, arrow-up, calendar-check, chart-bar, chart-line, check, chevron-left, chevron-right, clock, device-floppy, exclamation-mark, flame, history, home, info-circle, lock, minus, pencil, plus, refresh, settings, smoking, sparkles, table, trash, upload, x.
 Also drawn (the smoking icon) in `icon.svg`, the source of the app icons (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`).
 
 ```

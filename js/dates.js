@@ -42,3 +42,7 @@ export function nearestTime(ref, h, m) {
   const out = [-1, 0, 1].map(k => { const d = new Date(ref); d.setDate(d.getDate() + k); d.setHours(h, m, 0, 0); return d.getTime(); });
   return out.reduce((a, b) => (Math.abs(b - ref) < Math.abs(a - ref) ? b : a));
 }
+// The day key n days before/after `key`.
+export const shiftKey = (key, n) => { const d = dateOfKey(key); d.setDate(d.getDate() + n); return ymd(d); };
+// "Fri 11 Dec" / "pet 11. dec"
+export const fmtDayShort = d => new Intl.DateTimeFormat(locale(), { weekday: "short", day: "numeric", month: "short" }).format(d);

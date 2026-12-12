@@ -387,6 +387,66 @@ test("Serbian: split line plurals and the sheet", async () => {
 });
 
 // =====================================================================================
+// M3: daily check-in
+// =====================================================================================
+const keyStr = ms => { const d = new Date(ms); if (d.getHours() < 4) d.setDate(d.getDate() - 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const todayStr = () => keyStr(Date.now());
+const yesterdayStr = () => { const d = new Date(Date.now()); if (d.getHours() < 4) d.setDate(d.getDate() - 1); d.setDate(d.getDate() - 1); d.setHours(12); return keyStr(d.getTime()); };
+const slide = (r, v) => { const el = app.q('.ci-range[data-r="' + r + '"]'); el.value = String(v); el.dispatchEvent(new app.w.Event("input", { bubbles: true })); };
+
+test("check-in: rate some, skip the rest, note; reopens with the values", async () => {
+  await boot();
+  app.click(app.$("wantBtn"));
+  assert(app.visible("ciCard"), "card shows once something is logged");
+  app.click(app.$("ciOpen"));
+  assert(app.shown("checkinSheet"), "sheet open");
+  assert(/^Today, /.test(app.text(app.$("ciDate"))), "date at the top");
+  assertEq(app.qa(".ci-row").length, 8, "8 ratings");
+  assert(app.qa(".ci-row.unset").length === 8 && app.text(app.q('.ci-val[data-clear="energy"]')) === "not set", "all start not set");
+  slide("energy", 8); slide("stress", 9); slide("guilt", 3);
+  assert(app.q('.ci-val[data-clear="energy"]').classList.contains("good") && app.q('.ci-val[data-clear="stress"]').classList.contains("bad"), "number colour follows the direction");
+  slide("food", 4);
+  app.click(app.q('.ci-val[data-clear="food"]'));
+  assert(app.q('.ci-row[data-r="food"]').classList.contains("unset"), "tap the number to clear it");
+  app.$("ciNote").value = "long day";
+  app.click(app.$("ciSave"));
+  assert(!app.shown("checkinSheet") && /Check-in saved/.test(app.text(app.$("toast"))), "saved");
+  const c = app.stored().checkins[todayStr()];
+  assertEq([c.energy, c.stress, c.guilt, c.food, c.note], [8, 9, 3, undefined, "long day"], "stored");
+  assertEq(app.text(app.$("ciCardTitle")), "Today's check-in", "card shows it's done");
+  assertEq(app.qa("#ciGrid .ci-cell b").map(b => b.textContent), ["8", "9", "–", "–", "3", "–", "–", "–"], "values on the card");
+  await boot({ reopen: true, lang: null });
+  app.click(app.$("ciOpen"));
+  assertEq(+app.q('.ci-range[data-r="stress"]').value, 9, "reopens with values");
+  assertEq(app.$("ciNote").value, "long day", "and the note");
+  ["energy", "stress", "guilt"].forEach(r => app.click(app.q('.ci-val[data-clear="' + r + '"]')));
+  app.$("ciNote").value = "";
+  app.click(app.$("ciSave"));
+  assert(!(todayStr() in app.stored().checkins) && /removed/.test(app.text(app.$("toast"))), "clearing everything removes the day's check-in");
+});
+
+test("check-in: yesterday can be filled in the next morning", async () => {
+  const y = new Date(); if (y.getHours() < 4) y.setDate(y.getDate() - 1); y.setDate(y.getDate() - 1); y.setHours(15, 0, 0, 0);
+  await boot({ data: { cravings: [{ id: "y", at: y.getTime(), smoke: null, auto: false }] } });
+  assert(app.visible("ciCard") && app.visible("ciYesterday"), "link to rate yesterday");
+  app.click(app.$("ciYesterday"));
+  assert(/^Yesterday, /.test(app.text(app.$("ciDate"))), "sheet is for yesterday");
+  slide("happiness", 6);
+  app.click(app.$("ciSave"));
+  assertEq(app.stored().checkins[yesterdayStr()].happiness, 6, "saved for yesterday");
+  assert(!app.visible("ciYesterday"), "link gone once done");
+  assert(!(todayStr() in app.stored().checkins), "today untouched");
+});
+
+test("check-in in Serbian fits the phone", async () => {
+  await boot({ lang: "sr", data: { checkins: { [todayStr()]: { energy: 5, stress: 7, helped: 2, productivity: 8, guilt: 6, food: 5, stomach: 1, happiness: 7, note: "" } } } });
+  assertEq(app.text(app.$("ciCardTitle")), "Današnja ocena", "Serbian card");
+  app.click(app.$("ciOpen"));
+  assertEq(app.text(app.q("#ciL_helped")), "Koliko su cigarete pomogle", "Serbian labels");
+  noSideScroll("(check-in sheet)");
+});
+
+// =====================================================================================
 // run
 // =====================================================================================
 for (const t of tests) {

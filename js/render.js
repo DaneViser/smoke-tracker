@@ -5,6 +5,7 @@ import { $ } from "./dom.js";
 import { applyIcons, icon } from "./icons.js";
 import { esc, lang, t } from "./state.js";
 import { renderToday } from "./today.js";
+import { renderCheckinCard } from "./checkin.js";
 
 // Texts in the page: data-i18n (innerHTML), data-i18n-ph (placeholder), data-i18n-aria (aria-label + title).
 export function applyStatic() {
@@ -18,6 +19,7 @@ export function applyStatic() {
 
 export function render() {
   renderToday();
+  renderCheckinCard();
 }
 
 // ---------- tabs ----------

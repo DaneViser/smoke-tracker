@@ -1,0 +1,27 @@
+/* Daily check-in: the card on Today (values grid) and the sheet (8 sliders, "not set" until touched). */
+
+.ci-card .note { margin-bottom: 12px; }
+.ci-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 6px; margin-bottom: 12px; }
+.ci-cell { text-align: center; background: var(--surface-2); border-radius: 12px; padding: 8px 2px 6px; min-width: 0; }
+.ci-cell b { display: block; font-size: 20px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ci-cell span { display: block; font-size: 11.5px; color: var(--muted); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ci-cell b.unset { color: var(--muted); font-weight: 600; }
+.good { color: var(--accent); }
+.bad { color: var(--danger); }
+
+.sheet .p-top .sub { margin: 2px 0 0; color: var(--muted); font-size: 14px; font-weight: 600; }
+#checkinSheet .note { margin: -8px 0 14px; }
+.ci-row { padding: 10px 0 8px; border-top: 1px solid var(--line); }
+.ci-row:last-child { margin-bottom: 14px; }
+.ci-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ci-label { font-weight: 700; }
+.ci-val {
+  min-width: 44px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
+  font: inherit; font-size: 18px; font-weight: 800; padding: 0 8px; cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.ci-val.good { color: var(--accent); }
+.ci-val.bad { color: var(--danger); }
+.ci-val.unset { font-size: 12px; font-weight: 600; color: var(--muted); cursor: default; background: transparent; border-style: dashed; }
+.ci-range { width: 100%; height: 40px; margin: 2px 0 0; accent-color: var(--accent); cursor: pointer; }
+.ci-row.unset .ci-range { opacity: .4; }
+.ci-ends { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); margin-top: -4px; }
