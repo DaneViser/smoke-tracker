@@ -97,6 +97,13 @@ export function updateCraving(id, { at, smoke }) {
 // Cravings that count for a day key, oldest first.
 export const cravingsOn = key => state.cravings.filter(c => dayOf(c.at) === key);
 
+// Every day key that has entries or a check-in, newest first.
+export function daysWithData() {
+  const keys = new Set(Object.keys(state.checkins));
+  for (const c of state.cravings) keys.add(dayOf(c.at));
+  return [...keys].sort().reverse();
+}
+
 // Totals for a list of cravings: cravings = red + yellow + green.
 export function tally(list) {
   const out = { cravings: list.length, smoked: 0, red: 0, yellow: 0, green: 0 };

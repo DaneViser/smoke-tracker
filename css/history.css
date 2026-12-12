@@ -1,0 +1,21 @@
+/* History tab (day rows, "open another day") and the day sheet. */
+
+.h-pick { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; margin-bottom: 14px; }
+.h-pick .field { margin: 0; }
+.h-pick .pill { height: 48px; }
+.h-day { display: block; width: 100%; text-align: left; color: var(--text); font: inherit; cursor: pointer; margin-bottom: 10px; padding: 12px 14px; }
+.h-day:active { border-color: var(--accent); }
+.h-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.h-top b { font-size: 16px; }
+.h-sum { color: var(--muted); font-size: 13.5px; font-weight: 600; text-align: right; }
+.h-dots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.d.mini { width: 20px; height: 20px; border-width: 1.5px; }
+.d.mini svg { width: 12px; height: 12px; stroke-width: 3; }
+.h-ci { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+#hMore { margin-bottom: 14px; }
+
+.day-h { margin-top: 20px; }
+#daySheet .legend { margin-bottom: 4px; }
+.day-note { margin: -4px 0 12px; white-space: pre-wrap; }
+#dayCiBtn { margin-bottom: 4px; }
+#addBtn { margin-top: 2px; }

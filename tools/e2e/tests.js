@@ -447,6 +447,104 @@ test("check-in in Serbian fits the phone", async () => {
 });
 
 // =====================================================================================
+// M4: history
+// =====================================================================================
+const daysAgo = (n, h, m = 0) => { const d = new Date(); if (d.getHours() < 4) d.setDate(d.getDate() - 1); d.setDate(d.getDate() - n); d.setHours(h, m, 0, 0); return d.getTime(); };
+
+test("history lists days newest first; a day opens with its entries and check-in", async () => {
+  const cravings = [
+    { id: "a", at: daysAgo(3, 10), smoke: smoke("red", daysAgo(3, 10, 5), "work"), auto: false },
+    { id: "b", at: daysAgo(3, 15), smoke: null, auto: false },
+    { id: "c", at: daysAgo(1, 9), smoke: smoke("yellow", daysAgo(1, 9), ""), auto: true }
+  ];
+  const k3 = keyStr(daysAgo(3, 12)), k5 = keyStr(daysAgo(5, 12));
+  await boot({ data: { cravings, checkins: { [k3]: { energy: 4, stress: 8, note: "rough" }, [k5]: { happiness: 7 } } } });
+  app.click(tab("history"));
+  assert(!app.visible("historyEmpty"), "no empty state");
+  const rows = app.qa("#historyList .h-day");
+  assertEq(rows.map(r => r.dataset.key), [keyStr(daysAgo(1, 12)), k3, k5], "days with data, newest first");
+  assertEq(app.text(rows[1].querySelector(".h-sum")), "2 cravings · 1 smoked", "summary");
+  assertEq(rows[1].querySelectorAll(".d.mini").length, 2, "small dots");
+  assertEq(app.text(rows[1].querySelector(".h-ci")), "Check-in: 2 of 8 rated", "check-in line");
+  assertEq(app.text(rows[2].querySelector(".h-sum")), "Nothing logged", "a check-in-only day");
+  app.click(rows[1]);
+  assert(app.shown("daySheet"), "day sheet open");
+  assertEq(app.qa("#dayDots .dot").length, 2, "its entries");
+  assert(/1 smoked \(1 red\) · 1 resisted/.test(app.text(app.$("daySplit"))), "split: " + app.text(app.$("daySplit")));
+  assertEq(app.text(app.$("dayCiNote")), "rough", "note shown");
+  app.click(app.$("dayCiBtn"));
+  assert(app.shown("checkinSheet") && app.text(app.$("ciDate")).length > 5, "check-in for that day opens on top");
+  slide("guilt", 6); app.click(app.$("ciSave"));
+  assertEq(app.stored().checkins[k3].guilt, 6, "saved for that day");
+  assert(app.shown("daySheet") && /6/.test(app.text(app.$("dayCiGrid"))), "day sheet refreshed");
+  noSideScroll("(day sheet)");
+});
+
+test("history: add a missed cigarette to a past day, edit and delete entries there", async () => {
+  const k2 = keyStr(daysAgo(2, 12));
+  await boot({ data: { cravings: [{ id: "old", at: daysAgo(2, 14), smoke: null, auto: false }] } });
+  app.click(tab("history"));
+  app.click(app.q("#historyList .h-day"));
+  assertEq(app.$("addTime").value, "12:00", "past day: time defaults to noon");
+  assert(!app.visible("addReasonField"), "no reason for a resisted craving");
+  app.click(app.q('#addOutcome [data-outcome="red"]'));
+  assert(app.visible("addReasonField"), "reason for a cigarette");
+  setInput(app.$("addTime"), "14:20");
+  app.$("addReason").value = "visit";
+  app.click(app.$("addBtn"));
+  let s = app.stored();
+  assertEq(s.cravings.length, 1, "linked to the craving at 14:00 that day");
+  assertEq([s.cravings[0].smoke.color, s.cravings[0].smoke.reason, hhmm(s.cravings[0].smoke.at), keyStr(s.cravings[0].smoke.at)], ["red", "visit", "14:20", k2], "stored on that day");
+  setInput(app.$("addTime"), "02:30");
+  app.click(app.q('#addOutcome [data-outcome="green"]'));
+  app.click(app.$("addBtn"));
+  s = app.stored();
+  const late = s.cravings.find(c => c.id !== "old");
+  assert(late && keyStr(late.at) === k2 && new Date(late.at).getHours() === 2, "02:30 after midnight still belongs to that day");
+  assertEq(app.qa("#dayDots .dot").length, 2, "day sheet shows both");
+  app.click(app.q('#dayDots .dot[data-id="old"]'));
+  assert(app.shown("entrySheet"), "edit sheet over the day sheet");
+  app.click(app.$("entryDelete"));
+  assertEq(app.stored().cravings.length, 1, "deleted");
+  assert(app.shown("daySheet") && app.qa("#dayDots .dot").length === 1, "day sheet updated");
+  app.click(app.$("dayClose"));
+  assert(/1 craving · 0 smoked/.test(app.text(app.q("#historyList .h-day"))), "history row updated");
+});
+
+test("history: open a day with nothing logged; future dates are refused", async () => {
+  await boot();
+  app.click(tab("history"));
+  assert(app.visible("historyEmpty"), "empty state");
+  const k = keyStr(daysAgo(10, 12));
+  app.$("hDate").value = k;
+  app.click(app.$("hOpen"));
+  assert(app.shown("daySheet") && /Nothing logged/.test(app.text(app.$("daySplit"))), "empty day opens");
+  app.click(app.$("addBtn"));
+  assertEq(keyStr(app.stored().cravings[0].at), k, "added to that day");
+  app.click(app.$("dayClose"));
+  assert(!app.visible("historyEmpty") && app.qa("#historyList .h-day").length === 1, "now listed");
+  app.click(app.q("#historyList .h-day"));
+  if (!nearDayStart() && new Date().getHours() < 23) {
+    app.click(app.$("dayClose"));
+    app.$("hDate").value = todayStr(); app.click(app.$("hOpen"));
+    setInput(app.$("addTime"), hhmm(Date.now() + 30 * MIN));
+    app.click(app.$("addBtn"));
+    assert(/hasn't come yet/.test(app.text(app.$("toast"))) && app.stored().cravings.length === 1, "future time refused");
+  }
+});
+
+test("history shows 30 days at a time", async () => {
+  const cravings = [];
+  for (let i = 0; i < 45; i++) cravings.push({ id: "d" + i, at: daysAgo(i + 1, 12), smoke: null, auto: false });
+  await boot({ data: { cravings } });
+  app.click(tab("history"));
+  assertEq(app.qa("#historyList .h-day").length, 30, "first 30");
+  app.click(app.$("hMore"));
+  assertEq(app.qa("#historyList .h-day").length, 45, "then the rest");
+  assert(!app.visible("hMore"), "no more button");
+});
+
+// =====================================================================================
 // run
 // =====================================================================================
 for (const t of tests) {

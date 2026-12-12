@@ -44,6 +44,7 @@ milestone at a time and only when the user asks for it.
 | `today.css` | Today screen: counter, big "I want one" button. |
 | `smoke.css` | "I smoked" button, today's dots + legend, the "I smoked" sheet (chips, time, Red / Yellow), the edit-entry sheet. |
 | `checkin.css` | Check-in card on Today (values grid) and the check-in sheet (sliders). `.good` / `.bad` number colours. |
+| `history.css` | History tab (day rows, "open another day") and the day sheet. |
 | `responsive.css` | Phone overrides (`max-width: 420px`). **Must stay the last stylesheet.** |
 
 ### JS (ES modules)
@@ -59,13 +60,15 @@ milestone at a time and only when the user asks for it.
 | `i18n.js` | `I18N` — **all UI text**, `en` then `sr`; `pluralIndex()` (Serbian plurals). |
 | `state.js` | **`state`** (saved data), `normalizeState()` (repairs old/broken data), `replaceState()`, `loadState()`, `save()` + `lastSaveOk` + `onSaveFailed()`, `RATINGS`, `uid()`, `lang`, `t()`, `tn()` (plural text), `esc()`, theme. |
 | `dates.js` | `dayKey(ms, startHour)` (the day an entry counts for), `ymd()`, `dateOfKey()`, date/time formatting, time-field helpers (`inputTime`, `parseTime`, `timeOnDay`, `nearestTime`), `shiftKey()`. |
-| `events.js` | Cravings and cigarettes: `addCraving()`, `addSmoke()` + **the linking rule** (`openCravingFor()`), `undoSmoke()`, `updateCraving()`, `removeCraving()` / `restoreCraving()`, `isOpen()`, `tally()`, `recentReasons()`, `cravingsOn(dayKey)`, `dayOf()`, `todayKey()`. Changes `state` and saves; no page access. |
+| `events.js` | Cravings and cigarettes: `addCraving()`, `addSmoke()` + **the linking rule** (`openCravingFor()`), `undoSmoke()`, `updateCraving()`, `removeCraving()` / `restoreCraving()`, `isOpen()`, `tally()`, `recentReasons()`, `cravingsOn(dayKey)`, `daysWithData()`, `dayOf()`, `todayKey()`. Changes `state` and saves; no page access. |
 | `render.js` | `applyStatic()`, `render()`, tabs (`showTab`, `TABS`), `openSheet`/`closeSheet`, `toast(text, icon, onUndo)`, `buzz()`. |
 | `today.js` | Today screen: counter + red/yellow/green split, last craving time, "I want one" + Undo, today's dots (tap → `entry.js`), redraw every minute. |
 | `smoked.js` | "I smoked" sheet: reason + chips, time, link line, Red / Yellow save buttons, Undo. |
 | `entry.js` | Edit-entry sheet (tap a dot): outcome, times, reason, Save, Delete + Undo. |
 | `ratings.js` | Check-in data: `RATING_DIR` (higher = better / worse / neither), `ratingTone()`, `getCheckin()`, `saveCheckin()`, `ratedCount()`. No page access. |
 | `checkin.js` | Check-in sheet (`openCheckin(dayKey)`) and the card on Today (`renderCheckinCard()`), `dayTitle()`. |
+| `dots.js` | Drawing craving dots: `dotsHtml()` (tappable, with time), `miniDotsHtml()`, `legendHtml()`, `kindOf()`, `KINDS` (colour + icon per outcome). |
+| `history.js` | History tab (`renderHistory()`, 30 days at a time) and the day sheet (`openDay(key)`): entries, check-in, add a missed entry. |
 | `settings.js` | Settings sheet: language, theme, "new day starts at", privacy note, version. |
 | `offline.js` | Service worker registration, `navigator.storage.persist()`, new-version check. |
 

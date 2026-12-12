@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="css/today.css">
 <link rel="stylesheet" href="css/smoke.css">
 <link rel="stylesheet" href="css/checkin.css">
+<link rel="stylesheet" href="css/history.css">
 <link rel="stylesheet" href="css/responsive.css">
 </head>
 <body>
@@ -64,7 +65,16 @@
     </section>
 
     <section class="tab" id="tabHistory" hidden>
-      <div class="card"><p class="empty"><i data-icon="history"></i><span data-i18n="historyEmpty"></span></p></div>
+      <div class="h-pick">
+        <label class="field">
+          <span data-i18n="openOtherDay"></span>
+          <input class="inp" id="hDate" type="date">
+        </label>
+        <button class="pill" id="hOpen" type="button"><i data-icon="calendar-check"></i> <span data-i18n="open"></span></button>
+      </div>
+      <div class="card" id="historyEmpty"><p class="empty"><i data-icon="history"></i><span data-i18n="historyEmpty"></span></p></div>
+      <div id="historyList"></div>
+      <button class="pill wide" id="hMore" type="button" hidden><span data-i18n="showOlder"></span></button>
     </section>
   </main>
 </div>
@@ -137,6 +147,41 @@
       <button class="color-btn red" id="smokeRed" type="button"><i data-icon="exclamation-mark"></i><b data-i18n="red"></b><small data-i18n="redSub"></small></button>
       <button class="color-btn yellow" id="smokeYellow" type="button"><i data-icon="minus"></i><b data-i18n="yellow"></b><small data-i18n="yellowSub"></small></button>
     </div>
+  </div>
+</div>
+
+<!-- One day (History): its entries, check-in, add a missed entry. Before the other sheets: they open on top of it. -->
+<div class="modal" id="daySheet">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dayTitle">
+    <div class="p-top">
+      <div><h2 id="dayTitle"></h2><p class="sub" id="daySplit"></p></div>
+      <button class="p-close" id="dayClose" type="button" data-i18n-aria="close"><i data-icon="x"></i></button>
+    </div>
+    <div class="dots" id="dayDots"></div>
+    <p class="legend" id="dayLegend"></p>
+    <h3 class="card-h day-h" data-i18n="dayCheckin"></h3>
+    <div class="ci-grid" id="dayCiGrid"></div>
+    <p class="note day-note" id="dayCiNote"></p>
+    <button class="pill" id="dayCiBtn" type="button"><i data-icon="calendar-check"></i> <span id="dayCiText"></span></button>
+    <h3 class="card-h day-h" data-i18n="addMissed"></h3>
+    <div class="field">
+      <div class="seg outcome" id="addOutcome">
+        <button type="button" data-outcome="green"><i data-icon="check"></i> <span data-i18n="resisted"></span></button>
+        <button type="button" data-outcome="yellow"><i data-icon="minus"></i> <span data-i18n="yellow"></span></button>
+        <button type="button" data-outcome="red"><i data-icon="exclamation-mark"></i> <span data-i18n="red"></span></button>
+      </div>
+    </div>
+    <div class="time-pair">
+      <label class="field">
+        <span data-i18n="timeLabel"></span>
+        <input class="inp" id="addTime" type="time">
+      </label>
+      <label class="field" id="addReasonField">
+        <span data-i18n="reasonShort"></span>
+        <input class="inp" id="addReason" type="text" maxlength="200" autocomplete="off" enterkeyhint="done" data-i18n-ph="reasonPh">
+      </label>
+    </div>
+    <button class="pill primary wide" id="addBtn" type="button"><i data-icon="plus"></i> <span data-i18n="add"></span></button>
   </div>
 </div>
 

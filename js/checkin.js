@@ -49,6 +49,12 @@ function saveIt() {
   if (lastSaveOk) toast(t(c ? "checkinSaved" : "checkinRemoved"));
 }
 
+// The 8 values as a compact grid ("–" = skipped).
+export const ciGridHtml = c => RATINGS.map(r => {
+  const v = c[r];
+  return '<div class="ci-cell"><b class="' + (v == null ? "unset" : ratingTone(r, v)) + '">' + (v == null ? "–" : v) + "</b><span>" + esc(t("s_" + r)) + "</span></div>";
+}).join("");
+
 // The card on Today: from 18:00, after midnight, or once something was logged today; and a link to rate
 // yesterday if it had entries but no check-in.
 export function renderCheckinCard() {
@@ -61,10 +67,7 @@ export function renderCheckinCard() {
   $("ciCardText").hidden = !!c;
   $("ciCardText").textContent = t("checkinHint");
   $("ciGrid").hidden = !c;
-  $("ciGrid").innerHTML = c ? RATINGS.map(r => {
-    const v = c[r];
-    return '<div class="ci-cell"><b class="' + (v == null ? "unset" : ratingTone(r, v)) + '">' + (v == null ? "–" : v) + "</b><span>" + esc(t("s_" + r)) + "</span></div>";
-  }).join("") : "";
+  $("ciGrid").innerHTML = c ? ciGridHtml(c) : "";
   $("ciOpenText").textContent = t(c ? "edit" : "rateToday");
   $("ciOpen").classList.toggle("primary", !c);
   $("ciYesterday").hidden = !missingYesterday;
