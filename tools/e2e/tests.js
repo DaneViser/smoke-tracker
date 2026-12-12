@@ -654,6 +654,70 @@ test("backup reminder: shows after a week without a backup, 'Later' hides it, sa
 });
 
 // =====================================================================================
+// M6: week stats
+// =====================================================================================
+// Days of the current week (Monday = 0) as day keys, using the app's day-start rule.
+const thisMonday = () => { const d = new Date(); if (d.getHours() < 4) d.setDate(d.getDate() - 1); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); d.setHours(12, 0, 0, 0); return d; };
+const weekAt = (weekOffset, dayIdx, h, m = 0) => { const d = thisMonday(); d.setDate(d.getDate() + weekOffset * 7 + dayIdx); d.setHours(h, m, 0, 0); return d.getTime(); };
+
+test("week: tiles vs last week, per-day bars with tooltips and a table, reasons, check-in averages", async () => {
+  // last full week: 4 cravings (2 red, 1 yellow, 1 green); the week before that is empty
+  const cr = [
+    ["l1", -1, 0, 9, "red", "work"], ["l2", -1, 0, 12, "red", "work"], ["l3", -1, 2, 10, "yellow", "coffee"], ["l4", -1, 3, 18, null],
+    ["w1", -2, 1, 9, "yellow", "x"]
+  ].map(([id, w, d, h, color, reason]) => ({ id, at: weekAt(w, d, h), smoke: color ? smoke(color, weekAt(w, d, h, 5), reason) : null, auto: false }));
+  const mon = keyStr(weekAt(-1, 0, 12)), wed = keyStr(weekAt(-1, 2, 12));
+  await boot({ data: { cravings: cr, checkins: { [mon]: { stress: 8, energy: 3 }, [wed]: { stress: 6 } } } });
+  app.click(tab("week"));
+  assert(!app.visible("weekEmpty") && app.visible("wkWrap"), "week screen");
+  assert(/This week/.test(app.text(app.$("wkSub"))) && app.$("wkNext").disabled, "starts on this week; can't go to the future");
+  app.click(app.$("wkPrev"));
+  assertEq(app.text(app.$("wkSub")), "Last week", "last week");
+  assert(app.visible("wkToday"), "'back to this week' offered");
+  const tiles = app.qa("#wkTiles .tile").map(x => app.text(x.querySelector("b")));
+  assertEq(tiles.slice(0, 7), ["4", "3", "2", "1", "1", "25%", "0.4"], "tiles: cravings, smoked, red, yellow, resisted, share, per day");
+  assert(/2 vs last week/.test(app.text(app.qa("#wkTiles .tile")[1])) && app.q("#wkTiles .tile:nth-child(2) .ch.bad"), "more smoked than the week before → marked, not hidden");
+  const bars = app.qa("#wkDays .hit");
+  assertEq(bars.length, 7, "7 days");
+  bars[0].dispatchEvent(new app.w.MouseEvent("click", { bubbles: true }));
+  const tip = app.q("#wkDays .tip");
+  assert(tip && !tip.hidden && /2 red/.test(tip.textContent), "tap a bar → tooltip: " + (tip && tip.textContent));
+  assert(app.qa("#wkDays path.f-red, #wkDays rect.f-red").length >= 1 && app.qa("#wkDays .val").length === 3, "bars drawn with totals on 3 days");
+  app.click(app.$("wkTableBtn"));
+  const rows = app.qa("#wkTable tbody tr").map(r => [...r.children].map(c => c.textContent).slice(1));
+  assertEq(rows.slice(0, 4), [["2", "0", "0", "2"], ["0", "0", "0", "0"], ["0", "1", "0", "1"], ["0", "0", "1", "1"]], "table view");
+  assertEq(app.qa("#wkReasons .r-row").map(r => app.text(r.querySelector(".r-name"))), ["work", "coffee"], "reasons");
+  assert(/From 2 rated days/.test(app.text(app.$("wkRatingsNote"))), "ratings note");
+  const stress = app.qa("#wkRatings .g-row")[1];
+  assertEq(app.text(stress.querySelector("b")), "7", "stress average");
+  app.click(app.$("wkToday"));
+  assert(/This week/.test(app.text(app.$("wkSub"))), "back to this week");
+  noSideScroll("(week)");
+});
+
+test("week: an empty week says so; no data at all shows the intro", async () => {
+  await boot({ data: { cravings: [{ id: "old", at: weekAt(-3, 2, 12), smoke: null, auto: false }] } });
+  app.click(tab("week"));
+  assert(app.visible("wkNothing") && !app.visible("wkBody"), "nothing this week");
+  app.click(app.$("wkPrev")); app.click(app.$("wkPrev")); app.click(app.$("wkPrev"));
+  assert(app.visible("wkBody") && app.text(app.q("#wkTiles .tile b")) === "1", "3 weeks back has data");
+  await boot();
+  app.click(tab("week"));
+  assert(app.visible("weekEmpty") && !app.visible("wkWrap"), "intro when nothing is logged yet");
+});
+
+test("week in Serbian with a full week of data fits the phone", async () => {
+  const cr = [];
+  for (let d = 0; d < 7; d++) for (let i = 0; i < 6; i++) cr.push({ id: d + "-" + i, at: weekAt(-1, d, 8 + i * 2), smoke: i % 3 ? smoke(i % 2 ? "red" : "yellow", weekAt(-1, d, 8 + i * 2, 3), "jako dug razlog koji ne staje u jedan red na telefonu " + i) : null, auto: false });
+  await boot({ lang: "sr", data: { cravings: cr } });
+  app.click(tab("week"));
+  app.click(app.$("wkPrev"));
+  assertEq(app.text(app.$("wkSub")), "Prošla nedelja", "Serbian");
+  app.click(app.$("wkTableBtn"));
+  noSideScroll("(week, sr)");
+});
+
+// =====================================================================================
 // run
 // =====================================================================================
 for (const t of tests) {

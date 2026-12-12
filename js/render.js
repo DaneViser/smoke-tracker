@@ -8,6 +8,7 @@ import { renderToday } from "./today.js";
 import { renderCheckinCard } from "./checkin.js";
 import { renderHistory } from "./history.js";
 import { renderNag } from "./files.js";
+import { renderWeek } from "./week.js";
 
 // Texts in the page: data-i18n (innerHTML), data-i18n-ph (placeholder), data-i18n-aria (aria-label + title).
 export function applyStatic() {
@@ -24,6 +25,7 @@ export function render() {
   renderCheckinCard();
   renderHistory();
   renderNag();
+  renderWeek();
 }
 
 // ---------- tabs ----------

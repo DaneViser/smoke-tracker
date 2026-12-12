@@ -1,6 +1,6 @@
 # Smoke Tracker — plan
 
-Status: **approved.** Done: M0 (skeleton), M1 (craving button), M2 ("I smoked"), M3 (check-in), M4 (history), M5 (backup). Next: M6.
+Status: **approved.** Done: M0 (skeleton), M1 (craving button), M2 ("I smoked"), M3 (check-in), M4 (history), M5 (backup), M6 (week stats). Next: M7.
 
 ## 1. The idea (translated from Serbian)
 

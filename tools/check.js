@@ -367,6 +367,36 @@ check("remind", B.needsBackupReminder(S.normalizeState({ cravings: [{ id: "a", a
 check("remind", !B.needsBackupReminder(S.normalizeState({ cravings: [{ id: "a", at: nowR - B.DAY }], lastBackup: nowR - 8 * B.DAY, backupSnooze: nowR + 1000 }), nowR), "'Later' snoozes it");
 check("repair", S.normalizeState({ cravings: [{ id: "a", at: 5, edited: "x" }] }).cravings[0].edited === undefined, "bad 'edited' dropped");
 
+// week statistics (M6) — a hand-counted test week: Mon 7 – Sun 13 Dec 2026
+const ST = mod.stats;
+eq("week", [ST.mondayOf("2026-12-07"), ST.mondayOf("2026-12-13"), ST.mondayOf("2026-12-14"), ST.mondayOf("2027-01-01")], ["2026-12-07", "2026-12-07", "2026-12-14", "2026-12-28"], "Monday of the week");
+eq("week", ST.weekDays("2026-12-28"), ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"], "7 days over New Year");
+const sm = (id, d, h, color, reason, mi = 0) => ({ id, at: at(2026, 12, d, h, mi), smoke: color ? { at: at(2026, 12, d, h, mi + 5), color, reason: reason || "" } : null });
+S.replaceState({ cravings: [
+  sm("p1", 6, 20, "red", "prev week"),                                        // Sunday before → last week
+  sm("1", 7, 9, "red", "Coffee"), sm("2", 7, 10, null), sm("3", 7, 14, "yellow", "coffee "),
+  sm("4", 8, 2, "yellow", "party"),                                           // Tue 02:00 → counts for Monday
+  sm("5", 9, 9, null), sm("6", 9, 9, "yellow", "stress", 30),
+  sm("7", 13, 23, "red", "stress"),
+  sm("n1", 14, 9, "yellow")                                                   // next Monday
+], checkins: { "2026-12-07": { stress: 8, energy: 4 }, "2026-12-09": { stress: 6 }, "2026-12-14": { stress: 1 } } });
+const W = ST.weekStats("2026-12-07", "2026-12-13");
+eq("week", [W.cravings, W.smoked, W.red, W.yellow, W.green], [7, 5, 2, 3, 2], "totals (cravings = red + yellow + green)");
+eq("week", W.resistRate, 2 / 7, "resist rate");
+eq("week", W.perDayAvg, 5 / 7, "cigarettes per day");
+eq("week", W.perDay.map(d => d.red + d.yellow + d.green), [4, 0, 2, 0, 0, 0, 1], "per day (after midnight → day before)");
+eq("week", W.perDay[0], { key: "2026-12-07", future: false, red: 1, yellow: 2, green: 1 }, "Monday's split");
+eq("week", [W.hours[9], W.hours[2]], [{ red: 1, yellow: 1, green: 1 }, { red: 0, yellow: 1, green: 0 }], "per hour of the clock");
+eq("week", W.reasons.map(r => [r.text, r.n, r.red, r.yellow]), [["stress", 2, 1, 1], ["coffee", 2, 1, 1], ["party", 1, 0, 1]], "top reasons grouped, ties → most recent first, latest spelling");
+eq("week", W.longestGap, at(2026, 12, 13, 23, 5) - at(2026, 12, 9, 9, 35), "longest time between cigarettes");
+eq("week", [W.ratings.stress, W.ratings.energy, W.ratings.guilt], [{ avg: 7, n: 2 }, { avg: 4, n: 1 }, { avg: null, n: 0 }], "check-in averages");
+eq("week", [W.checkinDays, W.hasData], [2, true], "check-in days");
+const Wnow = ST.weekStats("2026-12-07", "2026-12-09");
+eq("week", [Wnow.perDayAvg, Wnow.perDay.filter(d => d.future).length], [5 / 3, 4], "this week so far: average over the days so far");
+const Wempty = ST.weekStats("2026-11-02", "2026-12-13");
+eq("week", [Wempty.cravings, Wempty.resistRate, Wempty.perDayAvg, Wempty.longestGap, Wempty.hasData], [0, null, 0, null, false], "empty week");
+eq("week", [ST.delta(5, 3), ST.delta(null, 3), ST.delta(2, null)], [2, null, null], "change vs last week");
+
 // ---------------------------------------------------------------- summary
 console.log("\n" + (failures ? "✗ " + failures + " problem(s), " : "✓ all good, ") + passes + " checks passed.");
 process.exit(failures ? 1 : 0);

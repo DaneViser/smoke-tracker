@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="css/smoke.css">
 <link rel="stylesheet" href="css/checkin.css">
 <link rel="stylesheet" href="css/history.css">
+<link rel="stylesheet" href="css/stats.css">
 <link rel="stylesheet" href="css/responsive.css">
 </head>
 <body>
@@ -72,7 +73,41 @@
     </section>
 
     <section class="tab" id="tabWeek" hidden>
-      <div class="card"><p class="empty"><i data-icon="chart-bar"></i><span data-i18n="weekEmpty"></span></p></div>
+      <div class="card" id="weekEmpty"><p class="empty"><i data-icon="chart-bar"></i><span data-i18n="weekEmpty"></span></p></div>
+      <div id="wkWrap">
+        <div class="week-nav">
+          <button class="icon-btn" id="wkPrev" type="button" data-i18n-aria="prevWeek"><i data-icon="chevron-left"></i></button>
+          <div class="wk-mid"><b id="wkTitle"></b><small id="wkSub"></small></div>
+          <button class="icon-btn" id="wkNext" type="button" data-i18n-aria="nextWeek"><i data-icon="chevron-right"></i></button>
+        </div>
+        <button class="linkbtn center" id="wkToday" type="button" data-i18n="backToThisWeek" hidden></button>
+        <div class="card" id="wkNothing" hidden><p class="empty"><i data-icon="chart-bar"></i><span data-i18n="weekNothing"></span></p></div>
+        <div id="wkBody">
+          <div class="tiles" id="wkTiles"></div>
+          <p class="encourage" id="wkEncourage" hidden></p>
+          <div class="card">
+            <h3 class="card-h" data-i18n="chartDays"></h3>
+            <p class="legend chart-legend" id="wkLegend"></p>
+            <div class="chart" id="wkDays"><div class="plot"></div></div>
+            <button class="linkbtn" id="wkTableBtn" type="button"></button>
+            <div class="tbl-wrap" id="wkTable" hidden></div>
+          </div>
+          <div class="card">
+            <h3 class="card-h" data-i18n="chartHours"></h3>
+            <p class="note" data-i18n="chartHoursNote"></p>
+            <div class="chart" id="wkHours"><div class="plot"></div></div>
+          </div>
+          <div class="card">
+            <h3 class="card-h" data-i18n="chartReasons"></h3>
+            <div class="chart" id="wkReasons"><div class="plot"></div></div>
+          </div>
+          <div class="card">
+            <h3 class="card-h" data-i18n="chartRatings"></h3>
+            <p class="note" id="wkRatingsNote"></p>
+            <div id="wkRatingsBox"><div class="chart" id="wkRatings"><div class="plot"></div></div></div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="tab" id="tabHistory" hidden>

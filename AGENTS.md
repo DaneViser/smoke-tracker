@@ -45,6 +45,7 @@ milestone at a time and only when the user asks for it.
 | `smoke.css` | "I smoked" button, today's dots + legend, the "I smoked" sheet (chips, time, Red / Yellow), the edit-entry sheet. |
 | `checkin.css` | Check-in card on Today (values grid) and the check-in sheet (sliders). `.good` / `.bad` number colours. |
 | `history.css` | History tab (day rows, "open another day") and the day sheet. |
+| `stats.css` | Week tab: navigator, tiles, SVG chart styles (`.f-red` etc.), tooltip, reason and check-in rows, table view. |
 | `responsive.css` | Phone overrides (`max-width: 420px`). **Must stay the last stylesheet.** |
 
 ### JS (ES modules)
@@ -71,6 +72,9 @@ milestone at a time and only when the user asks for it.
 | `history.js` | History tab (`renderHistory()`, 30 days at a time) and the day sheet (`openDay(key)`): entries, check-in, add a missed entry. |
 | `backup.js` | Backups, pure part: `parseBackup()`, `summarize()`, `mergeStates()` (by id / day, newer wins), `cravingsCsv()` / `checkinsCsv()` (`csvField()` defuses formulas), `needsBackupReminder()`. |
 | `files.js` | Backup buttons (share sheet on phones, download on computers), restore sheet (Replace / Merge; keeps `smoketracker.v1.before-restore`), reminder card (`renderNag()`), delete all data (typed word). |
+| `stats.js` | Pure maths: `mondayOf()`, `weekDays()`, `weekStats()` (totals, per day, per hour, reasons, check-in averages, longest break), `topReasons()`, `delta()`; Spearman + `ratingLink()` / `helpedLink()` / `linkDays()` (M7); `trend()` (M8). |
+| `charts.js` | Hand-made SVG: `stackedColumns()`, `lineChart()`, `scatter()`, `niceScale()`, `attachTips()` (tap / hover tooltips). Follows the dataviz rules in its header. |
+| `week.js` | Week tab: navigator, tiles vs last week, encouragement line, per-day chart + table, time of day, reasons, check-in averages. |
 | `settings.js` | Settings sheet: language, theme, "new day starts at", privacy note, version. |
 | `offline.js` | Service worker registration, `navigator.storage.persist()`, new-version check. |
 
