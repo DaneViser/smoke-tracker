@@ -62,6 +62,7 @@ export function renderCheckinCard() {
   const yk = shiftKey(key, -1), missingYesterday = !getCheckin(yk) && cravingsOn(yk).length > 0;
   const show = !!c || cravingsOn(key).length > 0 || h >= 18 || h < state.settings.dayStartsAt || missingYesterday;
   $("ciCard").hidden = !show;
+  $("ciYesterday").hidden = !missingYesterday;
   if (!show) return;
   $("ciCardTitle").textContent = t(c ? "checkinDone" : "checkinTitle");
   $("ciCardText").hidden = !!c;

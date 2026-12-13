@@ -37,8 +37,12 @@ export function weekStats(mon, upTo) {
     const vals = days.map(k => state.checkins[k] && state.checkins[k][r]).filter(v => v != null);
     ratings[r] = { avg: mean(vals), n: vals.length };
   }
+  // how good the cigarettes were (rated ones only): all, red, yellow
+  const rated = list.filter(c => c.smoke && c.smoke.enjoy);
+  const enjoyOf = l => ({ avg: mean(l.map(c => c.smoke.enjoy)), n: l.length });
+  const enjoy = Object.assign(enjoyOf(rated), { red: enjoyOf(rated.filter(c => c.smoke.color === "red")), yellow: enjoyOf(rated.filter(c => c.smoke.color === "yellow")) });
   return Object.assign(tot, {
-    mon, days, perDay, hours, ratings, longestGap,
+    mon, days, perDay, hours, ratings, longestGap, enjoy,
     resistRate: tot.cravings ? tot.green / tot.cravings : null,
     perDayAvg: daysSoFar ? tot.smoked / daysSoFar : null,
     reasons: topReasons(list),

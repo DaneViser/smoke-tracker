@@ -52,8 +52,8 @@ const csv = rows => "\ufeff" + rows.map(r => r.map(csvField).join(",")).join("\r
 
 export function cravingsCsv(s) {
   const start = s.settings.dayStartsAt;
-  return csv([["day", "craving_time", "outcome", "smoked_time", "reason", "without_craving_tap"]].concat(
-    s.cravings.map(c => [dayKey(c.at, start), inputTime(c.at), c.smoke ? c.smoke.color : "resisted", c.smoke ? inputTime(c.smoke.at) : "", c.smoke ? c.smoke.reason : "", c.auto ? "yes" : "no"])));
+  return csv([["day", "craving_time", "outcome", "smoked_time", "reason", "without_craving_tap", "how_good"]].concat(
+    s.cravings.map(c => [dayKey(c.at, start), inputTime(c.at), c.smoke ? c.smoke.color : "resisted", c.smoke ? inputTime(c.smoke.at) : "", c.smoke ? c.smoke.reason : "", c.auto ? "yes" : "no", c.smoke && c.smoke.enjoy ? c.smoke.enjoy : ""])));
 }
 
 export function checkinsCsv(s) {

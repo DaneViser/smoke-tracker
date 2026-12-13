@@ -6,7 +6,7 @@
 // tapped at or before the cigarette, and at most `linkMinutes` before it. If there is none, the cigarette
 // gets its own craving with auto: true ("you craved it, you just didn't tap first").
 
-import { save, state, str, uid } from "./state.js";
+import { intIn, save, state, str, uid } from "./state.js";
 import { dayKey } from "./dates.js";
 
 // The day key a moment counts for, using the "new day starts at" setting.
@@ -58,8 +58,10 @@ export function openCravingFor(smokeAt) {
 export const isOpen = (c, now = Date.now()) => !c.smoke && now - c.at < state.settings.linkMinutes * MIN && c.at <= now;
 
 // "I smoked". Returns { craving, linked } — linked = true if it went onto an existing craving.
-export function addSmoke({ at = Date.now(), color, reason = "", link = true } = {}) {
+// enjoy: how good it was, 1–10, or null (not rated).
+export function addSmoke({ at = Date.now(), color, reason = "", link = true, enjoy = null } = {}) {
   const smoke = { at, color: color === "red" ? "red" : "yellow", reason: str(reason, 200).trim() };
+  if (intIn(enjoy, 1, 10) !== null) smoke.enjoy = +enjoy;
   const open = link ? openCravingFor(at) : null;
   if (open) { open.smoke = smoke; open.edited = Date.now(); save(); return { craving: open, linked: true }; }
   const c = { id: uid(), at, smoke, auto: true };
@@ -78,7 +80,7 @@ export function undoSmoke({ craving, linked }) {
   return true;
 }
 
-// Edit an entry: { at, smoke } (smoke null = "resisted after all"). Unknown extra fields are kept.
+// Edit an entry: { at, smoke } (smoke null = "resisted after all"; smoke.enjoy null = not rated). Unknown extra fields are kept.
 // A cigarette can't come before its craving, so the craving moves back to it if needed.
 export function updateCraving(id, { at, smoke }) {
   const c = findCraving(id);
@@ -88,6 +90,7 @@ export function updateCraving(id, { at, smoke }) {
   if (smoke === null) c.smoke = null;
   else if (smoke) {
     c.smoke = Object.assign({}, c.smoke, smoke, { color: smoke.color === "red" ? "red" : "yellow", reason: str(smoke.reason, 200).trim() });
+    if (intIn(c.smoke.enjoy, 1, 10) === null) delete c.smoke.enjoy; // enjoy: null = rating cleared
     if (c.smoke.at < c.at) c.at = c.smoke.at;
   }
   sortCravings();

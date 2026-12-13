@@ -72,7 +72,7 @@ export const state = { v: DATA_VERSION, cravings: [], checkins: {}, settings: Ob
 export const isObj = v => v !== null && typeof v === "object" && !Array.isArray(v);
 export const str = (v, max) => (typeof v === "string" ? v : v == null ? "" : String(v)).slice(0, max || 200);
 const time = v => (Number.isFinite(+v) && +v > 0 && v !== "" && v !== null && typeof v !== "boolean" ? Math.round(+v) : null);
-const intIn = (v, lo, hi) => (v !== "" && v !== null && typeof v !== "boolean" && Number.isInteger(+v) && +v >= lo && +v <= hi ? +v : null);
+export const intIn = (v, lo, hi) => (v !== "" && v !== null && typeof v !== "boolean" && Number.isInteger(+v) && +v >= lo && +v <= hi ? +v : null);
 
 // Turn anything (old versions, hand-edited or half-broken backups) into a safe, well-formed state.
 // Unknown extra fields are kept, so data from a newer version isn't lost when an older app opens it.
@@ -80,7 +80,7 @@ export function normalizeState(raw) {
   const s = isObj(raw) ? Object.assign({}, raw) : {};
   s.v = DATA_VERSION;
 
-  // cravings: [{ id, at, smoke: null | { at, color, reason }, auto, edited? }], sorted by time, unique ids
+  // cravings: [{ id, at, smoke: null | { at, color, reason, enjoy? }, auto, edited? }], sorted by time, unique ids
   const seen = new Set();
   s.cravings = (Array.isArray(s.cravings) ? s.cravings : []).filter(c => isObj(c) && time(c.at) !== null).map(c => {
     let id = str(c.id, 40);
@@ -89,6 +89,8 @@ export function normalizeState(raw) {
     if (isObj(c.smoke) && time(c.smoke.at) !== null) {
       // A cigarette whose colour got lost stays a cigarette (yellow) — dropping it would turn it into a false "resisted".
       smoke = Object.assign({}, c.smoke, { at: time(c.smoke.at), color: c.smoke.color === "red" ? "red" : "yellow", reason: str(c.smoke.reason, 200) });
+      const g = intIn(c.smoke.enjoy, 1, 10); // how good it was, 1–10 (optional)
+      if (g === null) delete smoke.enjoy; else smoke.enjoy = g;
     }
     const out = Object.assign({}, c, { id, at: time(c.at), smoke, auto: !!c.auto });
     if (time(c.edited) === null) delete out.edited; else out.edited = time(c.edited); // last edit (for merging backups)

@@ -65,8 +65,9 @@ milestone at a time and only when the user asks for it.
 | `events.js` | Cravings and cigarettes: `addCraving()`, `addSmoke()` + **the linking rule** (`openCravingFor()`), `undoSmoke()`, `updateCraving()`, `removeCraving()` / `restoreCraving()`, `isOpen()`, `tally()`, `recentReasons()`, `cravingsOn(dayKey)`, `daysWithData()`, `dayOf()`, `todayKey()`. Changes `state` and saves; no page access. |
 | `render.js` | `applyStatic()`, `render()`, tabs (`showTab`, `TABS`), `openSheet`/`closeSheet`, `toast(text, icon, onUndo)`, `buzz()`. |
 | `today.js` | Today screen: counter + red/yellow/green split, last craving time, "I want one" + Undo, today's dots (tap → `entry.js`), redraw every minute. |
-| `smoked.js` | "I smoked" sheet: reason + chips, time, link line, Red / Yellow save buttons, Undo. |
-| `entry.js` | Edit-entry sheet (tap a dot): outcome, times, reason, Save, Delete + Undo. |
+| `smoked.js` | "I smoked" sheet: reason + chips, time, link line, how good (optional), Red / Yellow save buttons, Undo. |
+| `enjoy.js` | `enjoyRow(id)`: the optional "How good was it?" 1–10 slider in the "I smoked" and edit sheets. |
+| `entry.js` | Edit-entry sheet (tap a dot): outcome, times, reason, how good, Save, Delete + Undo. |
 | `ratings.js` | Check-in data: `RATING_DIR` (higher = better / worse / neither), `ratingTone()`, `getCheckin()`, `saveCheckin()`, `ratedCount()`. No page access. |
 | `checkin.js` | Check-in sheet (`openCheckin(dayKey)`) and the card on Today (`renderCheckinCard()`), `dayTitle()`. |
 | `dots.js` | Drawing craving dots: `dotsHtml()` (tappable, with time), `miniDotsHtml()`, `legendHtml()`, `kindOf()`, `KINDS` (colour + icon per outcome). |
@@ -75,7 +76,7 @@ milestone at a time and only when the user asks for it.
 | `files.js` | Backup buttons (share sheet on phones, download on computers), restore sheet (Replace / Merge; keeps `smoketracker.v1.before-restore`), reminder card (`renderNag()`), delete all data (typed word). |
 | `stats.js` | Pure maths: `mondayOf()`, `weekDays()`, `weekStats()` (totals, per day, per hour, reasons, check-in averages, longest break), `topReasons()`, `delta()`; Spearman + `ratingLink()` / `helpedLink()` / `linkDays()` (M7); `trend()` (M8). |
 | `charts.js` | Hand-made SVG: `stackedColumns()`, `lineChart()`, `scatter()`, `niceScale()`, `attachTips()` (tap / hover tooltips). Follows the dataviz rules in its header. |
-| `week.js` | Week tab: navigator, tiles vs last week, encouragement line, per-day chart + table, time of day, reasons, check-in averages. |
+| `week.js` | Week tab: navigator, tiles vs last week, encouragement line, per-day chart + table, time of day, reasons, how good the cigarettes were, check-in averages. |
 | `links.js` | "How your day relates to smoking" (Week tab): per rating high/low sentences, strength label (Spearman), scatter on tap, "did cigarettes help" lines, 4 / 8 weeks / all, 7-day minimum. |
 | `trends.js` | 8-week trends on the Week tab (cigarettes a day, resisted share), shown once 2 weeks have entries. |
 | `welcome.js` | First-visit cards (`maybeWelcome()`, once; sets `onboarded`), reopened from Settings → How it works. |
@@ -101,7 +102,8 @@ state = {
   v: 1,
   cravings: [                      // every urge, sorted by time; green = smoke is null
     { id: "mj3k2a9x1f", at: 1765459200000, smoke: null, auto: false }
-    // smoke: { at, color: "red" | "yellow", reason }; auto: true = logged via "I smoked" with no craving tap (then at === smoke.at)
+    // smoke: { at, color: "red" | "yellow", reason, enjoy? };  enjoy = how good it was, 1–10 (optional, missing = not rated)
+    // auto: true = logged via "I smoked" with no craving tap (then at === smoke.at)
     // edited: ms of the last change in the app (optional; merging backups uses it)
   ],
   checkins: { "2026-12-11": { energy: 6, stress: 8, /* … 1–10, missing = skipped */ note: "", at: 0 } },  // removed when empty

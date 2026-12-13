@@ -84,3 +84,8 @@
 /* 8-week trends */
 .trend-h { margin: 6px 0 4px; font-size: 13.5px; font-weight: 700; }
 #trendPer { margin-bottom: 10px; }
+
+/* how good the cigarettes were: the name carries a small outcome dot */
+#wkEnjoy .g-name { display: flex; align-items: center; gap: 6px; }
+#wkEnjoy .d { width: 18px; height: 18px; flex: none; }
+#wkEnjoy .d svg { width: 11px; height: 11px; stroke-width: 3; }

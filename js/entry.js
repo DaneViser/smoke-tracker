@@ -1,4 +1,4 @@
-// Edit one entry (tap a dot): outcome (resisted / yellow / red), craving time, cigarette time, reason,
+// Edit one entry (tap a dot): outcome (resisted / yellow / red), craving time, cigarette time, reason, how good,
 // or delete it (with Undo). An entry logged with "I smoked" alone (auto) has one time for both.
 
 import { $ } from "./dom.js";
@@ -6,9 +6,10 @@ import { lastSaveOk, state, t } from "./state.js";
 import { fmtTime, inputTime, nearestTime, parseTime, timeOnDay } from "./dates.js";
 import { dayOf, findCraving, removeCraving, restoreCraving, updateCraving } from "./events.js";
 import { closeSheet, openSheet, render, toast } from "./render.js";
+import { enjoyRow } from "./enjoy.js";
 
 const SOON = 60 * 1000;
-let curId = null, outcome = "green";
+let curId = null, outcome = "green", enjoy = null;
 
 const single = c => c.auto && outcome !== "green"; // one time field for craving + cigarette
 
@@ -22,6 +23,7 @@ function layout() {
   $("entryAtLabel").textContent = t(single(c) ? "timeLabel" : "cravingTime");
   $("entrySmokeAtField").hidden = !smoked || single(c);
   $("entryReasonField").hidden = !smoked;
+  $("entryEnjoy").hidden = !smoked;
   $("entryAuto").hidden = !c.auto;
 }
 
@@ -33,6 +35,7 @@ export function openEntry(id) {
   $("entryAt").value = inputTime(c.at);
   $("entrySmokeAt").value = inputTime(c.smoke ? c.smoke.at : c.at);
   $("entryReason").value = c.smoke ? c.smoke.reason : "";
+  enjoy.set(c.smoke && c.smoke.enjoy ? c.smoke.enjoy : null);
   layout();
   openSheet("entrySheet");
 }
@@ -51,7 +54,7 @@ function saveEntry() {
     else if (c.smoke && sv === inputTime(c.smoke.at)) sAt = c.smoke.at;
     else if (!c.smoke && sv === inputTime(c.at)) sAt = at;
     else sAt = nearestTime(at, q[0], q[1]); // the cigarette is near its craving, even across midnight
-    smoke = { at: sAt, color: outcome, reason: $("entryReason").value };
+    smoke = { at: sAt, color: outcome, reason: $("entryReason").value, enjoy: enjoy.get() };
   }
   const now = Date.now() + SOON;
   if (at > now || (smoke && smoke.at > now)) { toast(t("timeFuture"), "alert-triangle"); return; }
@@ -72,6 +75,7 @@ function deleteEntry() {
 
 // Runs once at startup (called from main.js).
 export function init() {
+  enjoy = enjoyRow("entryEnjoy");
   $("entryClose").addEventListener("click", () => closeSheet("entrySheet"));
   $("entryOutcome").addEventListener("click", e => {
     const b = e.target.closest("[data-outcome]"); if (!b) return;

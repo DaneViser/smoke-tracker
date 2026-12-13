@@ -7,8 +7,9 @@ import { lastSaveOk, state, t, tn } from "./state.js";
 import { dateOfKey, fmtDayLong, fmtTime } from "./dates.js";
 import { addCraving, cravingsOn, removeCraving, tally, todayKey } from "./events.js";
 import { dotsHtml, legendHtml } from "./dots.js";
-import { buzz, toast } from "./render.js";
+import { buzz, render, toast } from "./render.js";
 import { openEntry } from "./entry.js";
+import { renderCheckinCard } from "./checkin.js";
 
 // "2 smoked (1 red, 1 yellow) · 3 resisted"
 export function splitText(s) {
@@ -44,13 +45,14 @@ export function init() {
   $("wantBtn").addEventListener("click", () => {
     const c = addCraving();
     buzz(20);
-    renderToday();
+    render(); // not just the counter: the check-in card, History and Week change too
     if (!lastSaveOk) return; // the "couldn't save" warning is already showing
-    toast(t("cravingCounted"), "check", () => { removeCraving(c.id); renderToday(); toast(t("undone")); });
+    toast(t("cravingCounted"), "check", () => { removeCraving(c.id); render(); toast(t("undone")); });
   });
   $("dots").addEventListener("click", e => {
     const b = e.target.closest(".dot"); if (b) openEntry(b.dataset.id);
   });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) renderToday(); });
-  setInterval(renderToday, 60 * 1000);
+  // back to the app (maybe on a new day): redraw everything; while open, the clock-driven parts every minute
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+  setInterval(() => { renderToday(); renderCheckinCard(); }, 60 * 1000);
 }

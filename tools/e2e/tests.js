@@ -403,8 +403,8 @@ test("check-in: rate some, skip the rest, note; reopens with the values", async 
   app.click(app.$("ciOpen"));
   assert(app.shown("checkinSheet"), "sheet open");
   assert(/^Today, /.test(app.text(app.$("ciDate"))), "date at the top");
-  assertEq(app.qa(".ci-row").length, 8, "8 ratings");
-  assert(app.qa(".ci-row.unset").length === 8 && app.text(app.q('.ci-val[data-clear="energy"]')) === "not set", "all start not set");
+  assertEq(app.qa("#ciRows .ci-row").length, 8, "8 ratings");
+  assert(app.qa("#ciRows .ci-row.unset").length === 8 && app.text(app.q('.ci-val[data-clear="energy"]')) === "not set", "all start not set");
   slide("energy", 8); slide("stress", 9); slide("guilt", 3);
   assert(app.q('.ci-val[data-clear="energy"]').classList.contains("good") && app.q('.ci-val[data-clear="stress"]').classList.contains("bad"), "number colour follows the direction");
   slide("food", 4);
@@ -636,7 +636,7 @@ test("CSV: entries and check-ins as spreadsheets", async () => {
   assert(/^smoke-tracker-entries-.*\.csv$/.test(got[0].name) && /^smoke-tracker-checkins-.*\.csv$/.test(got[1].name), "names");
   const rows = (await got[0].blob.text()).replace(/^﻿/, "").trim().split("\r\n");
   assertEq(rows.length, 4, "header + 3 entries");
-  assert(rows[1].endsWith(',red,10:05,"work, deadline",no') && rows[3].includes(",'=1+1,yes"), "rows: " + rows.join(" | "));
+  assert(rows[1].endsWith(',red,10:05,"work, deadline",no,') && rows[3].includes(",'=1+1,yes"), "rows: " + rows.join(" | "));
   const ci = (await got[1].blob.text()).replace(/^﻿/, "").trim().split("\r\n");
   assert(ci[1].endsWith(',4,8,,,,,,,"rough, ""long"" day"'), "check-in row: " + ci[1]);
 });
@@ -832,6 +832,51 @@ test("8-week trends appear once two weeks have entries", async () => {
   hit.dispatchEvent(new app.w.MouseEvent("click", { bubbles: true }));
   assert(/^Week of .*: 33% resisted$/.test(app.text(app.q("#trendResist .tip"))), "tooltip: " + app.text(app.q("#trendResist .tip")));
   noSideScroll("(trends)");
+});
+
+// =====================================================================================
+// How good a cigarette was (optional 1–10)
+// =====================================================================================
+test("cigarette rating: optional in 'I smoked', editable and clearable later, averaged on Week", async () => {
+  await boot();
+  const slideIn = (id, v) => { const el = app.q("#" + id + " .ci-range"); el.value = String(v); el.dispatchEvent(new app.w.Event("input", { bubbles: true })); };
+  app.click(app.$("smokedBtn"));
+  assert(app.q("#smokeEnjoy").classList.contains("unset"), "not set until touched");
+  assertEq(app.text(app.q("#smokeEnjoy .ci-val")), "not set", "says not set");
+  app.click(app.$("smokeYellow"));
+  assert(!("enjoy" in app.stored().cravings[0].smoke), "untouched → nothing saved");
+  app.click(app.$("smokedBtn"));
+  assert(app.q("#smokeEnjoy").classList.contains("unset"), "fresh for the next cigarette");
+  slideIn("smokeEnjoy", 8);
+  assertEq(app.text(app.q("#smokeEnjoy .ci-val")), "8", "shows the value");
+  app.click(app.q("#smokeEnjoy .ci-val"));
+  assert(app.q("#smokeEnjoy").classList.contains("unset"), "tap the number to clear");
+  slideIn("smokeEnjoy", 9);
+  app.click(app.$("smokeRed"));
+  const saved = app.stored().cravings.map(c => c.smoke.enjoy);
+  assertEq(saved, [undefined, 9], "saved with the cigarette");
+  // edit later: rate the first one, clear the second
+  const dots = app.qa("#dots .dot");
+  app.click(dots[0]);
+  assert(app.visible("entryEnjoy") && app.q("#entryEnjoy").classList.contains("unset"), "edit sheet: not rated yet");
+  slideIn("entryEnjoy", 3);
+  app.click(app.$("entrySave"));
+  app.click(app.qa("#dots .dot")[1]);
+  assertEq(app.text(app.q("#entryEnjoy .ci-val")), "9", "edit sheet shows the saved value");
+  app.click(app.q("#entryEnjoy .ci-val"));
+  app.click(app.$("entrySave"));
+  assertEq(app.stored().cravings.map(c => c.smoke.enjoy), [3, undefined], "set and cleared from the edit sheet");
+  app.click(app.qa("#dots .dot")[0]);
+  app.click(app.q('#entryOutcome [data-outcome="green"]'));
+  assert(!app.visible("entryEnjoy"), "a resisted craving has no rating");
+  app.click(app.$("entryClose"));
+  noSideScroll("(rating)");
+  app.click(tab("week"));
+  assertEq(app.text(app.$("wkEnjoyNote")), "1 of 2 cigarettes rated (1–10).", "week note");
+  const rows = app.qa("#wkEnjoy .g-row");
+  assertEq(rows.length, 3, "all / red / yellow");
+  assertEq(app.text(rows[0].querySelector("b")), "3", "average of rated ones");
+  assertEq(app.text(rows[1].querySelector("b")), "–", "no rated red one");
 });
 
 // =====================================================================================

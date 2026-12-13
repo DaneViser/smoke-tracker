@@ -355,7 +355,7 @@ eq("merge", JSON.stringify(B.mergeStates(cur, cur)), JSON.stringify(S.normalizeS
 eq("csv", ["plain", "a,b", 'say "hi"', "=SUM(A1)", "-5", "@x", "line\nbreak", null].map(B.csvField), ["plain", '"a,b"', '"say ""hi"""', "'=SUM(A1)", "'-5", "'@x", '"line\nbreak"', ""], "CSV escaping, formulas defused");
 const csvS = S.normalizeState({ cravings: [{ id: "a", at: at(2026, 12, 11, 1, 5), smoke: { at: at(2026, 12, 11, 1, 20), color: "red", reason: "kafa, posao" }, auto: false }, { id: "b", at: at(2026, 12, 11, 9) }], checkins: { "2026-12-10": { energy: 3, note: "ok" } } });
 const lines = B.cravingsCsv(csvS).replace(/^\ufeff/, "").trim().split("\r\n");
-eq("csv", lines, ["day,craving_time,outcome,smoked_time,reason,without_craving_tap", '2026-12-10,01:05,red,01:20,"kafa, posao",no', "2026-12-11,09:00,resisted,,,no"], "entries CSV (after midnight → day before)");
+eq("csv", lines, ["day,craving_time,outcome,smoked_time,reason,without_craving_tap,how_good", '2026-12-10,01:05,red,01:20,"kafa, posao",no,', "2026-12-11,09:00,resisted,,,no,"], "entries CSV (after midnight → day before)");
 eq("csv", B.checkinsCsv(csvS).replace(/^\ufeff/, "").trim().split("\r\n")[1], "2026-12-10,3,,,,,,,,ok", "check-ins CSV, skipped = empty");
 check("csv", B.cravingsCsv(csvS).startsWith("\ufeff"), "starts with a BOM so Excel reads č/ž");
 const D7 = 7 * B.DAY, nowR = base + 30 * B.DAY;
@@ -428,6 +428,37 @@ const HL = ST.helpedLink(LD, "stress");
 check("links", HL.n === 8 && HL.rho < -0.95 && HL.strength === "strong", "helped vs stress: strong negative here");
 const HH = ST.helpedLink(LD, "happiness");
 check("links", HH.rho < 0 && HH.strength !== "none", "helped vs happiness computed");
+
+// how good a cigarette was (smoke.enjoy, optional 1–10)
+{
+  const N = S.normalizeState({ cravings: [
+    { id: "a", at: 5000, smoke: { at: 5000, color: "red", reason: "", enjoy: 7 } },
+    { id: "b", at: 6000, smoke: { at: 6000, color: "yellow", reason: "", enjoy: "4" } },
+    { id: "c", at: 7000, smoke: { at: 7000, color: "yellow", reason: "", enjoy: 11 } },
+    { id: "d", at: 8000, smoke: { at: 8000, color: "yellow", reason: "", enjoy: 2.5 } },
+    { id: "e", at: 9000, smoke: { at: 9000, color: "yellow", reason: "" } }] });
+  eq("enjoy", N.cravings.map(c => c.smoke.enjoy), [7, 4, undefined, undefined, undefined], "kept if 1–10 whole number, else dropped");
+  check("enjoy", !("enjoy" in N.cravings[4].smoke), "no rating → no field");
+  S.replaceState({});
+  const r1 = E.addSmoke({ at: Date.now() - 60000, color: "red", enjoy: 8, link: false });
+  const r2 = E.addSmoke({ at: Date.now() - 30000, color: "yellow", enjoy: null, link: false });
+  eq("enjoy", [r1.craving.smoke.enjoy, "enjoy" in r2.craving.smoke], [8, false], "addSmoke saves it only when given");
+  E.updateCraving(r1.craving.id, { smoke: { at: r1.craving.smoke.at, color: "red", reason: "", enjoy: null } });
+  check("enjoy", !("enjoy" in E.findCraving(r1.craving.id).smoke), "editing can clear it");
+  E.updateCraving(r2.craving.id, { smoke: { at: r2.craving.smoke.at, color: "yellow", reason: "", enjoy: 3 } });
+  eq("enjoy", E.findCraving(r2.craving.id).smoke.enjoy, 3, "editing can set it");
+  const csvLine = B.cravingsCsv(S.state).replace(/^\ufeff/, "").trim().split("\r\n")[2];
+  check("enjoy", csvLine.endsWith(",yes,3"), "CSV how_good column: " + csvLine);
+  // week averages: all / red / yellow, unrated ones left out
+  S.replaceState({});
+  const mk = (id, day, color, enjoy) => S.state.cravings.push({ id, at: D.timeOnDay(day, 12, 0, 4), smoke: Object.assign({ at: D.timeOnDay(day, 12, 0, 4), color, reason: "" }, enjoy ? { enjoy } : {}), auto: true });
+  mk("w1", "2026-12-07", "red", 9); mk("w2", "2026-12-08", "red", 7); mk("w3", "2026-12-09", "yellow", 2); mk("w4", "2026-12-10", "yellow", null);
+  mk("w5", "2026-12-01", "yellow", 5); // last week
+  S.state.cravings.sort((a, b) => a.at - b.at);
+  const WE = ST.weekStats("2026-12-07", "2026-12-13").enjoy;
+  eq("enjoy", [WE.avg, WE.n, WE.red, WE.yellow], [6, 3, { avg: 8, n: 2 }, { avg: 2, n: 1 }], "week: average of rated ones, split red / yellow");
+  eq("enjoy", ST.weekStats("2026-11-30", "2026-12-13").enjoy.avg, 5, "other weeks separate");
+}
 
 // ---------------------------------------------------------------- summary
 console.log("\n" + (failures ? "✗ " + failures + " problem(s), " : "✓ all good, ") + passes + " checks passed.");

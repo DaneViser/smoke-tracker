@@ -117,6 +117,19 @@ export function renderWeek() {
         (r.red ? '<span class="f-red" style="flex:' + r.red + '"></span>' : "") + (r.yellow ? '<span class="f-yellow" style="flex:' + r.yellow + '"></span>' : "") +
       "</div></div>").join("") : '<p class="note">' + esc(t("noReasons")) + "</p>";
 
+  // how good the cigarettes were (only rated ones), with last week's as a thin line
+  const e = w.enjoy, smokedN = w.smoked;
+  $("wkEnjoyNote").textContent = e.n ? tn("enjoyRated", smokedN, { n: e.n, m: smokedN }) + (p.enjoy.n ? " " + t("enjoyLine") : "") : t(smokedN ? "enjoyNone" : "enjoyNoSmokes");
+  $("wkEnjoy").hidden = !e.n;
+  $("wkEnjoy").querySelector(".plot").innerHTML = e.n ? [["all", e, p.enjoy], ["red", e.red, p.enjoy.red], ["yellow", e.yellow, p.enjoy.yellow]].map(([k, cur, prev]) => {
+    const a = cur.avg, b = prev.avg, name = k === "all" ? t("enjoyAll") : KINDS[k].legend();
+    const tipTxt = name + ": " + (a == null ? "–" : num(a)) + " (" + tn("smokedN", cur.n, { n: cur.n }) + ")" + (b == null ? "" : " · " + t("lastWeek").toLowerCase() + " " + num(b));
+    return '<div class="g-row" data-tip="' + esc(tipTxt) + '"><span class="g-name">' + (k === "all" ? "" : '<span class="d ' + k + '">' + icon(KINDS[k].ic) + "</span> ") + esc(name) + '</span><div class="g-track">' +
+      (a == null ? "" : '<span class="g-bar" style="width:' + a * 10 + '%"></span>') +
+      (b == null ? "" : '<span class="g-tick" style="left:' + b * 10 + '%"></span>') +
+      "</div><b>" + (a == null ? "–" : num(a)) + "</b></div>";
+  }).join("") : "";
+
   // check-in averages, with last week's as a thin line
   $("wkRatingsNote").textContent = w.checkinDays ? t("ratingsNote", { n: w.checkinDays }) : t("noRatings");
   $("wkRatings").querySelector(".plot").innerHTML = w.checkinDays ? RATINGS.map(r => {
@@ -137,7 +150,7 @@ export function init() {
   $("wkNext").addEventListener("click", () => go(shiftKey(viewMon || mondayOf(todayKey()), 7)));
   $("wkToday").addEventListener("click", () => go(""));
   $("wkTableBtn").addEventListener("click", () => { showTable = !showTable; renderWeek(); });
-  ["wkDays", "wkHours", "wkReasons", "wkRatings"].forEach(id => attachTips($(id)));
+  ["wkDays", "wkHours", "wkReasons", "wkEnjoy", "wkRatings"].forEach(id => attachTips($(id)));
   // charts are drawn at the real width once the tab is visible, and again when the screen turns
   document.querySelector('#tabbar [data-tab="week"]').addEventListener("click", renderWeek);
   let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(renderWeek, 150); });
